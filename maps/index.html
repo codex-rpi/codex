@@ -1,0 +1,486 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>CODEX · Offline Map</title>
+<!-- All libraries, fonts and icons load from this server (downloaded by setup.sh). -->
+<link rel="stylesheet" href="assets/js/maplibre-gl.css">
+<script src="assets/js/maplibre-gl.js"></script>
+<script src="assets/js/pmtiles.js"></script>
+<script src="assets/js/basemaps.js"></script>
+<script src="/codex.js"></script>
+<style>
+  html, body, #map { margin: 0; height: 100%; }
+  body { font: 15px/1.4 system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; background: #232629; }
+
+  /* Top bar: search, light/dark */
+  .bar { position: absolute; top: 10px; left: 10px; right: 10px; z-index: 3; display: flex; gap: 8px; align-items: flex-start; }
+  .pill { flex: none; border: 0; cursor: pointer; text-decoration: none; white-space: nowrap;
+          font: 600 15px system-ui, sans-serif; padding: 10px 16px; border-radius: 999px;
+          box-shadow: 0 2px 8px rgba(0,0,0,.3); }
+  .home { position: absolute; left: 12px; bottom: 12px; z-index: 4; background: #f5923e; color: #1b1d1f; }
+  #theme { background: #2d3135; color: #f4f4f4; padding: 10px 13px; }
+  .find { position: relative; flex: 1; min-width: 0; }
+  #q { width: 100%; box-sizing: border-box; font: 15px system-ui, sans-serif; color: #f4f4f4; background: #2d3135;
+       border: 1px solid #41464c; border-radius: 999px; padding: 10px 36px 10px 16px; box-shadow: 0 2px 8px rgba(0,0,0,.3); }
+  #q::placeholder { color: #aeb3b8; }
+  #q::-webkit-search-cancel-button { -webkit-appearance: none; appearance: none; }
+  #q:focus { outline: 2px solid #f5923e; border-color: transparent; }
+  #clear { position: absolute; right: 8px; top: 50%; transform: translateY(-50%); border: 0; background: none;
+           color: #aeb3b8; font-size: 18px; cursor: pointer; padding: 4px 6px; display: none; }
+  #results { position: absolute; top: calc(100% + 6px); left: 0; right: 0; background: #2d3135; border: 1px solid #41464c;
+             border-radius: 14px; overflow: hidden; box-shadow: 0 6px 18px rgba(0,0,0,.4); display: none; max-height: 60vh; overflow-y: auto; }
+  #results button { display: block; width: 100%; text-align: left; border: 0; border-top: 1px solid #41464c;
+                    background: none; color: #f4f4f4; font: inherit; padding: 11px 14px; cursor: pointer; }
+  #results button:first-child { border-top: 0; }
+  #results button:hover, #results button.active { background: #383d42; }
+  #results .name { font-weight: 600; overflow-wrap: anywhere; }
+  #results .kind { color: #aeb3b8; font-size: 13px; }
+  #results .none { color: #aeb3b8; padding: 12px 14px; }
+
+  #msg { position: absolute; inset: 0; display: grid; place-items: center; padding: 24px;
+         text-align: center; background: #232629; color: #f4f4f4; }
+  #msg[hidden] { display: none; }
+  #msg code { background: #2d3135; padding: 1px 6px; border-radius: 6px; }
+  .info { font: 14px/1.4 system-ui, sans-serif; color: #1d1f21; }
+  .info .t { font-weight: 700; font-size: 15px; }
+  .info .k, .info .c { color: #5d6166; font-size: 13px; }
+  .info .a:empty, .info .k:empty { display: none; }
+  .info a { display: inline-block; margin-top: 6px; color: #c46a1c; font-weight: 600; text-decoration: none; }
+
+  /* Tools down the right: Nearby, coordinates, add a pin */
+  #tools { position: absolute; right: 10px; top: 64px; z-index: 2; display: flex; flex-direction: column; gap: 8px; }
+  #tools button { border: 0; cursor: pointer; font: 600 14px system-ui, sans-serif; color: #f4f4f4; background: #2d3135;
+                  border-radius: 999px; padding: 9px 13px; box-shadow: 0 2px 8px rgba(0,0,0,.3); text-align: left; }
+  #tools button[aria-pressed="true"] { background: #f5923e; color: #1b1d1f; }
+  #cross { position: absolute; left: 50%; top: 50%; width: 34px; height: 34px; margin: -17px 0 0 -17px; z-index: 1;
+           pointer-events: none; display: none; }
+  #cross::before, #cross::after { content: ""; position: absolute; background: #f5923e; box-shadow: 0 0 0 1.5px #1b1d1f; }
+  #cross::before { left: 16px; top: 0; width: 2px; height: 34px; }
+  #cross::after { top: 16px; left: 0; height: 2px; width: 34px; }
+  .panel { position: absolute; left: 10px; right: 10px; bottom: 64px; z-index: 3; max-width: 520px; margin: 0 auto;
+           background: #2d3135; color: #f4f4f4; border: 1px solid #41464c; border-radius: 16px;
+           box-shadow: 0 6px 18px rgba(0,0,0,.45); padding: 12px 14px; }
+  .panel[hidden] { display: none; }
+  .panel .head { display: flex; align-items: center; gap: 8px; margin-bottom: 8px; font-weight: 700; }
+  .panel .head .x { margin-left: auto; border: 0; background: none; color: #aeb3b8; font-size: 18px; cursor: pointer; }
+  .panel .sub { color: #aeb3b8; font-size: 13px; font-weight: 400; }
+  .cats { display: flex; flex-wrap: wrap; gap: 6px; padding-bottom: 8px; }   /* every category visible, no hidden scrolling */
+  .cats button { flex: none; border: 1px solid #41464c; background: #232629; color: #f4f4f4; border-radius: 999px;
+                 font: 600 13px system-ui, sans-serif; padding: 6px 12px; cursor: pointer; }
+  .cats button[aria-pressed="true"] { background: #f5923e; color: #1b1d1f; border-color: #f5923e; }
+  #near-list { max-height: 30vh; overflow-y: auto; }
+  #near-list button { display: block; width: 100%; text-align: left; border: 0; border-top: 1px solid #41464c;
+                      background: none; color: #f4f4f4; font: inherit; padding: 9px 2px; cursor: pointer; }
+  #near-list button:first-child { border-top: 0; }
+  #near-list .d { float: right; color: #f5923e; font-weight: 600; margin-left: 8px; }
+  #near-list .n { font-weight: 600; }
+  #near-list .k { color: #aeb3b8; font-size: 13px; }
+  #near-list .note { color: #aeb3b8; font-size: 14px; padding: 8px 2px; }
+  #coords .line { display: flex; justify-content: space-between; gap: 10px; width: 100%; border: 0; background: none;
+                  color: #f4f4f4; font: 15px ui-monospace, Menlo, Consolas, monospace; padding: 6px 2px; cursor: pointer;
+                  border-top: 1px solid #41464c; text-align: left; }
+  #coords .line:first-of-type { border-top: 0; }
+  #coords .line span:first-child { color: #aeb3b8; font: 600 12px system-ui, sans-serif; padding-top: 2px; }
+  .panel .acts { display: flex; gap: 8px; margin-top: 8px; }
+  .panel .acts button { border: 0; border-radius: 999px; padding: 9px 16px; font: 600 14px system-ui, sans-serif; cursor: pointer; }
+  .panel .acts .go { background: #f5923e; color: #1b1d1f; }
+  .panel .acts .no { background: #232629; color: #f4f4f4; border: 1px solid #41464c; }
+  .saved { width: 18px; height: 18px; border-radius: 50% 50% 50% 0; transform: rotate(-45deg); background: #3d9be9;
+           border: 2px solid #fff; box-shadow: 0 1px 4px rgba(0,0,0,.5); cursor: pointer; }
+  .info .note2 { margin-top: 4px; white-space: pre-wrap; }
+  .info button.rm { margin-top: 6px; border: 0; background: none; color: #b3261e; font: 600 13px system-ui, sans-serif;
+                    padding: 0; cursor: pointer; display: block; }
+</style>
+</head>
+<body>
+<div id="map"></div>
+<a class="pill home" href="/">← Home</a>
+<div class="bar">
+  <div class="find">
+    <input id="q" type="search" placeholder="Search places or addresses" aria-label="Search places or addresses" autocomplete="off">
+    <button id="clear" type="button" aria-label="Clear search">✕</button>
+    <div id="results" role="listbox"></div>
+  </div>
+  <button class="pill" id="theme" type="button" aria-label="Switch light or dark map">☾</button>
+</div>
+<div id="msg" hidden></div>
+<div id="tools">
+  <button type="button" id="t-near" aria-pressed="false">Nearby</button>
+  <button type="button" id="t-coords" aria-pressed="false">⌖ Position</button>
+  <button type="button" id="t-pin" aria-pressed="false">+ Pin</button>
+</div>
+<div id="cross"></div>
+
+<div class="panel" id="near" hidden>
+  <div class="head">Nearby <span class="sub">closest to the crosshair</span><button class="x" type="button" data-close="near">✕</button></div>
+  <div class="cats" id="near-cats"></div>
+  <div id="near-list"></div>
+</div>
+<div class="panel" id="coords" hidden>
+  <div class="head">Position <span class="sub">of the crosshair · tap a line to copy</span><button class="x" type="button" data-close="coords">✕</button></div>
+  <div id="coords-lines"></div>
+</div>
+<div class="panel" id="pinpanel" hidden>
+  <div class="head">Add a pin <button class="x" type="button" data-close="pinpanel">✕</button></div>
+  <div class="sub">Move the map so the crosshair is on the spot. Everyone using CODEX will see it. Needs the admin password.</div>
+  <div class="acts"><button class="go" type="button" id="pin-here">Pin here</button><button class="no" type="button" data-close="pinpanel">Cancel</button></div>
+</div>
+
+<script>
+  // Which map file to show: region.pmtiles by default, or ?file=other.pmtiles
+  // ?lat=..&lon=..&z=..&label=.. opens the map at a place (used by search) and drops a pin.
+  const params = new URLSearchParams(location.search);
+  const file = params.get("file") || "region.pmtiles";
+  const start = params.has("lat") && params.has("lon")
+    ? { lat: parseFloat(params.get("lat")), lon: parseFloat(params.get("lon")),
+        zoom: parseFloat(params.get("z") || "16"), name: params.get("label") || "" }
+    : null;
+  const url = location.origin + "/maps/" + file;
+  const $ = id => document.getElementById(id);
+
+  // Light or dark map, remembered on this device. Light shows house numbers best.
+  let flavor = "light";
+  try { flavor = localStorage.getItem("codex-map") || "light"; } catch (e) {}
+
+  const protocol = new pmtiles.Protocol();
+  maplibregl.addProtocol("pmtiles", protocol.tile);
+  const archive = new pmtiles.PMTiles(url);
+  protocol.add(archive);
+
+  function styleFor(name) {
+    return {
+      version: 8,
+      glyphs: location.origin + "/maps/assets/fonts/{fontstack}/{range}.pbf",
+      sprite: location.origin + "/maps/assets/sprites/v4/" + name,
+      sources: { protomaps: { type: "vector", url: "pmtiles://" + url, attribution: "© OpenStreetMap contributors" } },
+      layers: basemaps.layers("protomaps", basemaps.namedFlavor(name), { lang: window.CODEX_LANG || "en" })
+    };
+  }
+
+  // House numbers from zoom 16; on the dark map, every label bright enough to read.
+  function tuneLabels(map) {
+    for (const layer of map.getStyle().layers) {
+      if (layer.type !== "symbol") continue;
+      const isAddress = /address|housenumber|house_number/i.test(layer.id) ||
+                        /address/i.test(layer["source-layer"] || "") || layer["source-layer"] === "buildings";
+      if (isAddress) map.setLayerZoomRange(layer.id, 16, 24);
+      if (flavor === "dark") {
+        map.setPaintProperty(layer.id, "text-color", isAddress ? "#e8e8e8" : "#dcdcdc");
+        map.setPaintProperty(layer.id, "text-halo-color", "#16181a");
+        map.setPaintProperty(layer.id, "text-halo-width", 1.2);
+      }
+    }
+  }
+
+  const themeIcon = () => { $("theme").textContent = flavor === "dark" ? "☀" : "☾"; };
+  themeIcon();
+
+  // ---- Coordinate conversions (WGS84): UTM and MGRS, as used by search and rescue ----
+  function toUTM(lat, lon) {
+    if (lat < -80 || lat > 84) return null;
+    let zone = Math.floor((lon + 180) / 6) + 1;
+    if (lat >= 56 && lat < 64 && lon >= 3 && lon < 12) zone = 32;                 // Norway
+    if (lat >= 72) zone = lon < 9 ? 31 : lon < 21 ? 33 : lon < 33 ? 35 : 37;      // Svalbard
+    const a = 6378137, f = 1 / 298.257223563, k0 = 0.9996, e2 = f * (2 - f), ep2 = e2 / (1 - e2);
+    const φ = lat * Math.PI / 180, λ = lon * Math.PI / 180, λ0 = ((zone - 1) * 6 - 180 + 3) * Math.PI / 180;
+    const N = a / Math.sqrt(1 - e2 * Math.sin(φ) ** 2), T = Math.tan(φ) ** 2, C = ep2 * Math.cos(φ) ** 2;
+    const A = Math.cos(φ) * (λ - λ0);
+    const M = a * ((1 - e2 / 4 - 3 * e2 ** 2 / 64 - 5 * e2 ** 3 / 256) * φ - (3 * e2 / 8 + 3 * e2 ** 2 / 32 + 45 * e2 ** 3 / 1024) * Math.sin(2 * φ)
+              + (15 * e2 ** 2 / 256 + 45 * e2 ** 3 / 1024) * Math.sin(4 * φ) - (35 * e2 ** 3 / 3072) * Math.sin(6 * φ));
+    const e = k0 * N * (A + (1 - T + C) * A ** 3 / 6 + (5 - 18 * T + T ** 2 + 72 * C - 58 * ep2) * A ** 5 / 120) + 500000;
+    let n = k0 * (M + N * Math.tan(φ) * (A ** 2 / 2 + (5 - T + 9 * C + 4 * C ** 2) * A ** 4 / 24
+              + (61 - 58 * T + T ** 2 + 600 * C - 330 * ep2) * A ** 6 / 720));
+    if (lat < 0) n += 10000000;
+    const band = "CDEFGHJKLMNPQRSTUVWX"[Math.min(19, Math.floor((lat + 80) / 8))];
+    return { zone, band, e, n };
+  }
+  function toMGRS(u) {
+    const set = (u.zone - 1) % 6 + 1;
+    const cols = ["ABCDEFGH", "JKLMNPQR", "STUVWXYZ"][(set - 1) % 3];
+    const rowsAll = "ABCDEFGHJKLMNPQRSTUV";
+    const col = cols[Math.floor(u.e / 100000) - 1];
+    const rowOffset = set % 2 === 0 ? 5 : 0;
+    const row = rowsAll[(Math.floor(u.n / 100000) + rowOffset) % 20];
+    const pad = v => String(Math.floor(v % 100000)).padStart(5, "0");
+    return `${u.zone}${u.band} ${col}${row} ${pad(u.e)} ${pad(u.n)}`;
+  }
+
+  archive.getHeader().then(h => {
+    // Open on the area the map file covers (your downloaded regions), not the whole world.
+    const covered = [h.minLon, h.minLat, h.maxLon, h.maxLat].every(Number.isFinite) && h.maxLon > h.minLon
+      && (h.maxLon - h.minLon) < 300;
+    const map = new maplibregl.Map({
+      container: "map",
+      maxZoom: 19,
+      style: styleFor(flavor),
+      ...(start ? { center: [start.lon, start.lat], zoom: start.zoom }
+         : covered ? { bounds: [[h.minLon, h.minLat], [h.maxLon, h.maxLat]], fitBoundsOptions: { padding: 30 } }
+         : { center: [h.centerLon, h.centerLat], zoom: h.centerZoom })
+    });
+    map.on("style.load", () => tuneLabels(map));
+    map.addControl(new maplibregl.NavigationControl(), "bottom-right");
+    map.addControl(new maplibregl.ScaleControl({ unit: "imperial" }), "bottom-right");   // bottom-left is Home
+
+    $("theme").addEventListener("click", () => {
+      flavor = flavor === "dark" ? "light" : "dark";
+      try { localStorage.setItem("codex-map", flavor); } catch (e) {}
+      themeIcon();
+      map.setStyle(styleFor(flavor));
+    });
+
+    // ---- Pin: one marker, moved to whatever was searched ----
+    let marker = null;
+    function showPlace(p, fly) {
+      if (!marker) marker = new maplibregl.Marker({ color: "#f5923e" });
+      marker.setLngLat([p.lon, p.lat]).addTo(map);
+      const popup = new maplibregl.Popup({ offset: 30 });
+      popup.setText(p.name);               // text, never HTML
+      marker.setPopup(popup);
+      if (!popup.isOpen()) marker.togglePopup();
+      if (fly) map.flyTo({ center: [p.lon, p.lat], zoom: p.zoom || 17, speed: 1.6 });
+      $("q").value = p.name;               // the pinned place fills the search bar
+      $("clear").style.display = "block";
+      const qs = new URLSearchParams({ lat: p.lat, lon: p.lon, z: p.zoom || 17, label: p.name });
+      if (file !== "region.pmtiles") qs.set("file", file);
+      history.replaceState(null, "", "?" + qs);
+    }
+    if (start) showPlace(start, false);
+
+    // ---- Search bar ----
+    let timer = null, found = [], active = -1;
+    const $q = $("q"), $list = $("results");
+    function close() { $list.style.display = "none"; active = -1; }
+    function render() {
+      $list.replaceChildren();
+      if (!found.length) {
+        const d = document.createElement("div"); d.className = "none"; d.textContent = T("No places or addresses found.");
+        $list.append(d);
+      }
+      found.forEach((p, i) => {
+        const b = document.createElement("button"); b.type = "button"; b.role = "option";
+        if (i === active) b.className = "active";
+        const n = document.createElement("div"); n.className = "name"; n.textContent = "📍 " + p.name;
+        const k = document.createElement("div"); k.className = "kind"; k.textContent = p.kind;
+        b.append(n, k);
+        b.addEventListener("click", () => { close(); $q.blur(); showPlace(p, true); });
+        $list.append(b);
+      });
+      $list.style.display = "block";
+    }
+    async function lookup(text) {
+      try {
+        const data = await (await fetch("/api/search?q=" + encodeURIComponent(text), { cache: "no-store" })).json();
+        if ($q.value.trim() !== text) return;          // an older request finished late
+        found = (data.places || []).filter(p => (p.file || "region.pmtiles") === file);
+        active = found.length ? 0 : -1;
+        render();
+      } catch (e) { close(); }
+    }
+    $q.addEventListener("input", () => {
+      const text = $q.value.trim();
+      $("clear").style.display = text ? "block" : "none";
+      clearTimeout(timer);
+      if (text.length < 2) { close(); return; }
+      timer = setTimeout(() => lookup(text), 300);
+    });
+    $q.addEventListener("keydown", e => {
+      if ($list.style.display !== "block") return;
+      if (e.key === "ArrowDown") { active = Math.min(active + 1, found.length - 1); render(); e.preventDefault(); }
+      else if (e.key === "ArrowUp") { active = Math.max(active - 1, 0); render(); e.preventDefault(); }
+      else if (e.key === "Enter" && found[active]) { close(); $q.blur(); showPlace(found[active], true); e.preventDefault(); }
+      else if (e.key === "Escape") close();
+    });
+    $q.addEventListener("focus", () => { if (found.length && $q.value.trim().length >= 2) render(); });
+    $("clear").addEventListener("click", () => { $q.value = ""; $("clear").style.display = "none"; close(); $q.focus(); });
+    map.on("click", close);
+    map.on("dragstart", close);
+
+    // ---- Tap a labelled place (shop, hospital, park, town…) for its details ----
+    const pretty = k => k ? (k.charAt(0).toUpperCase() + k.slice(1)).replace(/_/g, " ") : "";
+    // Every icon and label on the map, so even unnamed ones (a bench, a viewpoint) say what they are.
+    const tappable = () => map.getStyle().layers.filter(l => l.type === "symbol").map(l => l.id);
+    function placeAt(point) {
+      const pad = 8;                                   // a little slack for fingers
+      const box = [[point.x - pad, point.y - pad], [point.x + pad, point.y + pad]];
+      return map.queryRenderedFeatures(box, { layers: tappable() })
+        .find(f => f.properties["name:en"] || f.properties.name || f.properties.kind);
+    }
+    const line = (cls, text) => { const d = document.createElement("div"); d.className = cls; d.textContent = text; return d; };
+    let infoPopup = null;
+    map.on("click", async e => {
+      const f = placeAt(e.point);
+      if (!f) return;
+      const pr = f.properties, named = pr["name:en"] || pr.name, name = named || pretty(pr.kind_detail || pr.kind);
+      const [lon, lat] = f.geometry.type === "Point" ? f.geometry.coordinates : [e.lngLat.lng, e.lngLat.lat];
+      const box = document.createElement("div"); box.className = "info";
+      box.append(line("t", name), line("k", named ? pretty(pr.kind_detail || pr.kind) : ""));
+      const extra = line("a", "");
+      const link = document.createElement("a");
+      link.href = "/search/?q=" + encodeURIComponent(name); link.textContent = T("Search CODEX for this ›");
+      box.append(extra, line("c", `${lat.toFixed(5)}, ${lon.toFixed(5)}`));
+      if (named) box.append(link);
+      if (infoPopup) infoPopup.remove();
+      infoPopup = new maplibregl.Popup({ offset: 12, maxWidth: "260px" }).setLngLat([lon, lat]).setDOMContent(box).addTo(map);
+      if (named) try {                                 // the address, from place search, when it knows this place
+        const q = new URLSearchParams({ name, lat, lon });
+        const d = await (await fetch("/api/places/near?" + q, { cache: "no-store" })).json();
+        if (d.place) {
+          const where = [d.place.address, d.place.city].filter(Boolean).join(", ");
+          extra.textContent = where;
+          if (!pr.kind && d.place.kind) box.children[1].textContent = pretty(d.place.kind);
+        }
+      } catch (err) {}
+    });
+    map.on("mousemove", e => { map.getCanvas().style.cursor = placeAt(e.point) ? "pointer" : ""; });
+
+    // ---- Panels: Nearby, Position and Add a pin share the crosshair ----
+    const PANELS = { near: "t-near", coords: "t-coords", pinpanel: "t-pin" };
+    function openPanel(id) {
+      for (const [p, btn] of Object.entries(PANELS)) {
+        const on = p === id && $(p).hidden;
+        $(p).hidden = !on; $(btn).setAttribute("aria-pressed", on);
+      }
+      const any = Object.keys(PANELS).some(p => !$(p).hidden);
+      $("cross").style.display = any ? "block" : "none";
+      if (!$("near").hidden && nearCat) runNearby();
+      if (!$("coords").hidden) showCoords();
+    }
+    for (const [p, btn] of Object.entries(PANELS)) $(btn).addEventListener("click", () => openPanel(p));
+    document.querySelectorAll("[data-close]").forEach(b => b.addEventListener("click", () => openPanel(null)));
+    const centre = () => map.getCenter();
+    function fmtDist(m) {
+      const mi = m / 1609.344;
+      return mi < 0.1 ? `${Math.round(m * 3.28084)} ft` : mi < 10 ? `${mi.toFixed(1)} mi` : `${Math.round(mi)} mi`;
+    }
+
+    // ---- Nearby: closest hospitals, water, fuel… to the crosshair ----
+    const CATS = [["hospital", "Hospital"], ["clinic", "Clinic"], ["pharmacy", "Pharmacy"], ["aed", "Defibrillator"],
+                  ["water", "Water"], ["food", "Groceries"], ["fuel", "Fuel"], ["police", "Police"],
+                  ["fire", "Fire station"], ["shelter", "Shelter"], ["toilets", "Toilets"]].map(([k, v]) => [k, T(v)]);
+    let nearCat = null, nearTimer = null;
+    for (const [k, label] of CATS) {
+      const b = document.createElement("button"); b.type = "button"; b.textContent = label; b.dataset.cat = k;
+      b.addEventListener("click", () => { nearCat = k; runNearby(); });
+      $("near-cats").append(b);
+    }
+    $("near-list").replaceChildren(line("note", T("Pick what you're looking for.")));
+    async function runNearby() {
+      document.querySelectorAll("#near-cats button").forEach(b => b.setAttribute("aria-pressed", b.dataset.cat === nearCat));
+      const c = centre(), list = $("near-list");
+      let d;
+      try { d = await (await fetch(`/api/places/nearby?cat=${nearCat}&lat=${c.lat}&lon=${c.lng}`, { cache: "no-store" })).json(); }
+      catch (e) { list.replaceChildren(line("note", T("Couldn't reach CODEX."))); return; }
+      list.replaceChildren();
+      if (d.rebuild) list.append(line("note", T("Nearby needs a newer place search. Ask the admin to update place search.")));
+      else if (!d.results.length) list.append(line("note", T("None found within 600 miles. Place search may not cover this area.")));
+      const label = CATS.find(c => c[0] === nearCat)[1];
+      for (const r of d.results) {
+        const b = document.createElement("button"); b.type = "button";
+        const dist = line("d", `${fmtDist(r.distance_m)} ${r.direction}`);
+        const title = r.name || label + (r.kind.toLowerCase() !== label.toLowerCase() ? ` (${r.kind})` : "");
+        b.append(dist, line("n", title),
+                 line("k", [r.name ? r.kind : "", r.address, r.city].filter(Boolean).join(" · ")));
+        b.addEventListener("click", () => {
+          map.flyTo({ center: [r.lon, r.lat], zoom: Math.max(map.getZoom(), 16), speed: 1.6 });
+          infoBox(r.lon, r.lat, title, r.kind, [r.address, r.city].filter(Boolean).join(", "), !!r.name);
+        });
+        list.append(b);
+      }
+    }
+    map.on("moveend", () => {                          // keep the list fresh as the map moves
+      if (!$("near").hidden && nearCat) { clearTimeout(nearTimer); nearTimer = setTimeout(runNearby, 400); }
+      if (!$("coords").hidden) showCoords();
+    });
+    map.on("move", () => { if (!$("coords").hidden) showCoords(); });
+
+    function infoBox(lon, lat, name, kind, where, searchable, extra) {
+      const box = document.createElement("div"); box.className = "info";
+      box.append(line("t", name));
+      if (kind) box.append(line("k", kind));
+      if (where) box.append(line("a", where));
+      if (extra) box.append(extra);
+      box.append(line("c", `${lat.toFixed(5)}, ${lon.toFixed(5)}`));
+      if (searchable) {
+        const a = document.createElement("a"); a.href = "/search/?q=" + encodeURIComponent(name);
+        a.textContent = T("Search CODEX for this ›"); box.append(a);
+      }
+      if (infoPopup) infoPopup.remove();
+      infoPopup = new maplibregl.Popup({ offset: 14, maxWidth: "260px" }).setLngLat([lon, lat]).setDOMContent(box).addTo(map);
+      return box;
+    }
+
+    // ---- Position: latitude/longitude, UTM and MGRS of the crosshair ----
+    function copy(text) {                              // works on plain http, where the clipboard API doesn't
+      const t = document.createElement("textarea"); t.value = text; document.body.append(t); t.select();
+      try { document.execCommand("copy"); } catch (e) {}
+      t.remove();
+    }
+    function showCoords() {
+      const c = centre(), u = toUTM(c.lat, c.lng);
+      const dms = (v, pos, neg) => { const a = Math.abs(v), d = Math.floor(a), m = Math.floor((a - d) * 60),
+                                       sec = ((a - d) * 60 - m) * 60; return `${d}°${String(m).padStart(2, "0")}′${sec.toFixed(1).padStart(4, "0")}″${v >= 0 ? pos : neg}`; };
+      const rows = [[T("Lat, Lon"), `${c.lat.toFixed(5)}, ${c.lng.toFixed(5)}`],
+                    ["DMS", `${dms(c.lat, "N", "S")} ${dms(c.lng, "E", "W")}`]];
+      if (u) rows.push(["UTM", `${u.zone}${u.band} ${Math.floor(u.e)}E ${Math.floor(u.n)}N`],
+                       ["MGRS", toMGRS(u)]);
+      $("coords-lines").replaceChildren(...rows.map(([k, v]) => {
+        const b = document.createElement("button"); b.type = "button"; b.className = "line";
+        const a = document.createElement("span"); a.textContent = k;
+        const t = document.createElement("span"); t.textContent = v;
+        b.append(a, t);
+        b.addEventListener("click", () => { copy(v); a.textContent = T("Copied"); setTimeout(() => a.textContent = k, 1200); });
+        return b;
+      }));
+    }
+
+    // ---- Saved pins: shared spots like a meeting point or water source ----
+    let pinMarkers = [];
+    async function loadPins() {
+      let pins = [];
+      try { pins = await (await fetch("/api/pins", { cache: "no-store" })).json(); } catch (e) { return; }
+      pinMarkers.forEach(m => m.remove());
+      pinMarkers = pins.map(p => {
+        const el = document.createElement("div"); el.className = "saved"; el.title = p.name;
+        const m = new maplibregl.Marker({ element: el, anchor: "bottom-left", offset: [-2, 2] }).setLngLat([p.lon, p.lat]).addTo(map);
+        el.addEventListener("click", ev => {
+          ev.stopPropagation();
+          const extra = document.createElement("div");
+          if (p.note) extra.append(line("note2", p.note));
+          const rm = document.createElement("button"); rm.type = "button"; rm.className = "rm"; rm.textContent = T("Remove pin");
+          rm.addEventListener("click", async () => {
+            if (!confirm(T("Remove the pin “{name}” for everyone?", { name: p.name }))) return;
+            const r = await fetch("/api/admin/pins/delete", { method: "POST", headers: { "Content-Type": "application/json" },
+                                                            body: JSON.stringify({ id: p.id }) });
+            if (r.status === 401) { alert(T("Removing pins needs the admin password.")); return; }
+            if (infoPopup) infoPopup.remove(); loadPins();
+          });
+          extra.append(rm);
+          infoBox(p.lon, p.lat, p.name, T("Saved pin"), "", false, extra);
+        });
+        return m;
+      });
+    }
+    loadPins();
+    $("pin-here").addEventListener("click", async () => {
+      const c = centre();
+      const name = prompt(T("Name for this pin (e.g. Family meeting point):"));
+      if (!name || !name.trim()) return;
+      const note = prompt(T("A note for it (optional):")) || "";
+      const r = await fetch("/api/admin/pins", { method: "POST", headers: { "Content-Type": "application/json" },
+                                                body: JSON.stringify({ name, note, lat: c.lat, lon: c.lng }) });
+      if (r.status === 401) { alert(T("Adding pins needs the admin password.")); return; }
+      const d = await r.json().catch(() => ({}));
+      if (!d.ok) { alert(d.error || T("Couldn't save the pin.")); return; }
+      openPanel(null); loadPins();
+    });
+  }).catch(() => {
+    const msg = $("msg");
+    msg.innerHTML = "<div><h2>" + T("No map loaded yet") + "</h2><p>Add a map file named <code>" +
+      file.replace(/[<>&"]/g, "") + "</code> to <code>/srv/codex/maps</code> (Step 6 of the guide).</p></div>";
+    msg.hidden = false;
+  });
+</script>
+</body>
+</html>

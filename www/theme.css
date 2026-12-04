@@ -1,0 +1,24 @@
+/* CODEX colour theme: charcoal background, white text, orange highlights.
+   Every CODEX page loads this file after its own styles, so changing a colour
+   here changes it everywhere. */
+:root {
+  color-scheme: dark;
+  --bg: #232629;          /* page background: charcoal */
+  --card: #2d3135;        /* cards and panels */
+  --ink: #f4f4f4;         /* main text: white */
+  --muted: #aeb3b8;       /* secondary text */
+  --line: #41464c;        /* borders */
+  --accent: #f5923e;      /* highlights: orange */
+  --on-accent: #1b1d1f;   /* text on orange buttons */
+  --hover: #383d42;
+  --mark: #7a4a1c;        /* search-match highlight */
+  --ok: #6cc070; --warn: #ffb74d; --bad: #ef6b6b; --off: #6b7176;
+}
+
+/* Text on orange buttons and active switches */
+.btn:not(.ghost), form.search button, .chips button[aria-pressed="true"],
+a.btn:not(.ghost), .card button:not(.ghost):not(.danger) {
+  color: var(--on-accent) !important;
+}
+mark { color: var(--ink); }
+a:focus-visible, button:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }

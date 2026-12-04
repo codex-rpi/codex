@@ -1,0 +1,223 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>CODEX · Search</title>
+<style>
+  :root {
+    --bg: #f5f3ee; --card: #ffffff; --ink: #1d1f21; --muted: #5d6166;
+    --line: #dedbd3; --accent: #2f6f5e; --hover: #eef5f2; --mark: #fbe7a1;
+  }
+  * { box-sizing: border-box; }
+  body { margin: 0; background: var(--bg); color: var(--ink);
+         font: 16px/1.5 system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; }
+  main { max-width: 880px; margin: 0 auto; padding: 20px 16px 88px; }
+  a { color: inherit; }
+  /* The same Home button on every CODEX page: bottom-left, where nothing else sits */
+  .home { position: fixed; left: 12px; bottom: 12px; z-index: 50; background: #f5923e; color: #1b1d1f !important;
+          padding: 10px 16px; border-radius: 999px; font: 600 15px system-ui, sans-serif; text-decoration: none;
+          box-shadow: 0 2px 8px rgba(0,0,0,.35); }
+  h1 { font-size: 30px; line-height: 1.15; margin: 6px 0 14px; }
+  form.search { display: flex; gap: 8px; margin-bottom: 10px; }
+  input[type=search] { flex: 1; min-width: 0; font: inherit; color: var(--ink); background: var(--card);
+         border: 1px solid var(--line); border-radius: 12px; padding: 12px 14px; }
+  input[type=search]:focus { outline: 2px solid var(--accent); border-color: transparent; }
+  .btn { font: inherit; font-weight: 600; border: 0; border-radius: 12px; padding: 12px 16px;
+         background: var(--accent); color: #fff; cursor: pointer; }
+  .btn.ghost { background: var(--card); color: var(--accent); border: 1px solid var(--line); }
+
+  .chips { display: flex; flex-wrap: wrap; gap: 8px; padding: 2px 0 6px; }
+  .chips button { font: inherit; font-size: 14px; font-weight: 600; white-space: nowrap; cursor: pointer;
+         border: 1px solid var(--line); border-radius: 999px; padding: 6px 14px;
+         background: var(--card); color: var(--ink); }
+  .chips button[aria-pressed="true"] { background: var(--accent); border-color: var(--accent); }
+  .chips .n { font-weight: 400; opacity: .7; margin-left: 4px; }
+
+  .hint { margin: 10px 0 0; font-size: 15px; }
+  .hint a, .hint button { color: var(--accent); font: inherit; font-weight: 600; background: none;
+         border: 0; padding: 0; cursor: pointer; text-decoration: underline; }
+  .hint .muted { color: var(--muted); }
+
+  h2 { font-size: 18px; margin: 22px 0 8px; display: flex; align-items: baseline; gap: 10px; }
+  h2 .all { font-size: 14px; font-weight: 600; color: var(--accent); background: none; border: 0;
+         cursor: pointer; padding: 0; margin-left: auto; font-family: inherit; }
+  .list { background: var(--card); border: 1px solid var(--line); border-radius: 14px; overflow: hidden; }
+  .list.best { border: 2px solid var(--accent); }
+  .item { display: block; text-decoration: none; padding: 14px 16px; border-top: 1px solid var(--line); }
+  .item:first-child { border-top: 0; }
+  .item:hover, .item:focus-visible { background: var(--hover); outline: none; }
+  .title { font-weight: 600; overflow-wrap: anywhere; }
+  .meta { color: var(--muted); font-size: 13px; }
+  .tag { display: inline-block; font-size: 11px; font-weight: 700; letter-spacing: .04em; text-transform: uppercase;
+         color: var(--accent); margin-right: 6px; }
+  .snip { font-size: 14px; margin-top: 4px; overflow-wrap: anywhere; }
+  mark { background: var(--mark); color: inherit; border-radius: 3px; padding: 0 2px; }
+  .note { color: var(--muted); padding: 18px 16px; }
+</style>
+<link rel="stylesheet" href="/theme.css">
+<script src="/codex.js"></script>
+</head>
+<body>
+<main>
+  <a class="home" href="/">← Home</a>
+  <h1>Search</h1>
+  <form class="search" id="form" role="search">
+    <input id="q" type="search" name="q" placeholder="Search everything" aria-label="Search" autocomplete="off">
+    <button class="btn" type="submit">Search</button>
+  </form>
+  <div class="chips" id="chips" role="group" aria-label="Show only"></div>
+  <div id="hint"></div>
+  <div id="results"></div>
+</main>
+
+<script>
+  const $ = id => document.getElementById(id);
+  const KINDS = [["all", T("All")], ["places", T("Places")], ["wiki", T("Wiki")], ["books", T("Books")],
+                 ["medical", T("Medical")], ["files", T("Files")]];
+  const NAMES = { places: T("Places"), wiki: T("Wiki"), books: T("Books"), medical: T("Medical"), files: T("Your files") };
+  let state = { q: "", only: "all", counts: {} };
+
+  function el(tag, cls, text) {
+    const e = document.createElement(tag);
+    if (cls) e.className = cls;
+    if (text != null) e.textContent = text;
+    return e;
+  }
+  function snippet(s) {      // matches are marked with \x01 ... \x02; escape, then add <mark>
+    const d = el("div", "snip");
+    const safe = s.replace(/[&<>"]/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
+    d.innerHTML = safe.replace(/\x01/g, "<mark>").replace(/\x02/g, "</mark>");
+    return d;
+  }
+  const enc = p => p.split("/").map(encodeURIComponent).join("/");
+  const viewer = url => url.startsWith("/wiki/content/") ? "/wiki/viewer#" + url.slice(14) : url;
+
+  // One result row, whatever kind it is. `tag` labels its kind (used in Best matches).
+  function row(kind, it, tag) {
+    const a = el("a", "item");
+    const title = el("div", "title");
+    if (tag) title.append(el("span", "tag", kind === "files" ? T("File") : NAMES[kind]));
+    if (kind === "places") {
+      a.href = it.url;
+      title.append("📍 " + it.name);
+      a.append(title, el("div", "meta", [it.kind, it.city].filter(Boolean).join(" · ") + " · " + T("open on map")));
+    } else if (kind === "files") {
+      a.href = "/browse/data/" + enc(it.path); a.target = "_blank"; a.rel = "noopener";
+      title.append(it.name);
+      a.append(title, el("div", "meta", it.folder ? T("in {folder}", { folder: it.folder }) : T("Files")));
+      if (it.snippet) a.append(snippet(it.snippet));
+    } else {
+      a.href = viewer(it.url);
+      title.append(it.title);
+      a.append(title, el("div", "meta", it.book));
+      if (it.snippet) a.append(el("div", "snip", it.snippet));
+    }
+    return a;
+  }
+
+  function section(kind, items, opts = {}) {
+    const h = el("h2", null, opts.title || NAMES[kind]);
+    if (opts.more) {                                     // jump to this kind only, with more results
+      const b = el("button", "all", T("See all ›"));
+      b.onclick = () => go(state.q, kind);
+      h.append(b);
+    }
+    $("results").append(h);
+    const list = el("div", "list" + (opts.best ? " best" : ""));
+    const FIRST = opts.first || 8;
+    items.slice(0, FIRST).forEach(it => list.append(opts.render ? opts.render(it) : row(kind, it)));
+    $("results").append(list);
+    if (items.length > FIRST) {
+      const more = el("button", "btn ghost", T("Show {n} more", { n: items.length - FIRST }));
+      more.style.marginTop = "8px";
+      more.onclick = () => { items.slice(FIRST).forEach(it => list.append(row(kind, it))); more.remove(); };
+      $("results").append(more);
+    }
+  }
+
+  function drawChips() {
+    const box = $("chips");
+    box.replaceChildren();
+    for (const [k, label] of KINDS) {
+      const b = el("button", null, label);
+      b.type = "button";
+      b.setAttribute("aria-pressed", k === state.only);
+      if (k !== "all" && state.only === "all" && state.q && state.counts[k] != null)
+        b.append(el("span", "n", state.counts[k] ? String(state.counts[k]) : "0"));
+      b.onclick = () => go(state.q, k);
+      box.append(b);
+    }
+  }
+
+  function drawHint(data) {
+    const hint = $("hint");
+    hint.replaceChildren();
+    const p = el("p", "hint");
+    if (data.corrected_from) {
+      p.append(T("Showing results for") + " ", el("b", null, data.q), ". ");
+      const orig = el("button", null, T("Search for “{q}” instead", { q: data.corrected_from }));
+      orig.onclick = () => go(data.corrected_from, state.only, true);
+      p.append(orig);
+    } else if (data.suggestion) {
+      p.append(el("span", "muted", T("Did you mean") + " "));
+      const fix = el("button", null, data.suggestion);
+      fix.onclick = () => go(data.suggestion, state.only);
+      p.append(fix, el("span", "muted", "?"));
+    } else return;
+    hint.append(p);
+  }
+
+  async function search(q, only, exact) {
+    state = { q, only, counts: state.q === q ? state.counts : {} };
+    drawChips();
+    $("hint").replaceChildren();
+    $("results").replaceChildren(el("div", "note", T("Searching…")));
+    try {
+      const url = "/api/search?q=" + encodeURIComponent(q) + "&only=" + only + (exact ? "&exact=1" : "");
+      const data = await (await fetch(url, { cache: "no-store" })).json();
+      if (only === "all") state.counts = data.counts || {};
+      if (data.corrected_from) { state.q = data.q; $("q").value = data.q; }
+      drawChips();
+      drawHint(data);
+      $("results").replaceChildren();
+      const order = data.order || [];
+      if (!order.length) {
+        $("results").append(el("div", "note", only === "all"
+          ? T("Nothing found for “{q}”.", { q: data.q || q })
+          : T("Nothing found in {what} for “{q}”.", { what: NAMES[only], q: data.q || q })));
+        return;
+      }
+      if (data.best && data.best.length)
+        section("best", data.best, { title: T("Best matches"), best: true, first: 5,
+                                     render: b => row(b.type, b.item, true) });
+      for (const k of order)
+        section(k, data[k] || [], { more: only === "all" });
+    } catch (e) {
+      $("results").replaceChildren(el("div", "note", T("Search isn't available right now.")));
+    }
+  }
+
+  function go(q, only = "all", exact = false) {
+    if (!q) return;
+    $("q").value = q;
+    const u = new URLSearchParams({ q });
+    if (only !== "all") u.set("only", only);
+    history.replaceState(null, "", "?" + u);
+    search(q, only, exact);
+  }
+
+  $("form").addEventListener("submit", e => {
+    e.preventDefault();
+    go($("q").value.trim(), state.only);
+  });
+
+  const params = new URLSearchParams(location.search);
+  const start = params.get("q");
+  const startOnly = KINDS.some(([k]) => k === params.get("only")) ? params.get("only") : "all";
+  state.only = startOnly;
+  drawChips();
+  if (start) go(start, startOnly); else $("q").focus();
+</script>
+</body>
+</html>

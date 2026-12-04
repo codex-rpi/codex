@@ -1,0 +1,121 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>CODEX · Compact Offline Data Explorer</title>
+<style>
+  /* Everything is in this one file: no internet fonts, scripts or images. */
+  :root {
+    --bg: #f5f3ee; --card: #ffffff; --ink: #1d1f21; --muted: #5d6166;
+    --line: #dedbd3; --accent: #2f6f5e; --ok: #2e7d32; --warn: #b26a00; --off: #9aa0a6;
+  }
+  @media (prefers-color-scheme: dark) {
+    :root {
+      --bg: #15181a; --card: #1e2225; --ink: #eceae6; --muted: #a3a8ad;
+      --line: #30363a; --accent: #6fbfa6; --ok: #66bb6a; --warn: #ffb74d; --off: #6b7176;
+    }
+  }
+  * { box-sizing: border-box; }
+  body {
+    margin: 0; background: var(--bg); color: var(--ink);
+    font: 16px/1.5 system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+  }
+  main { max-width: 880px; margin: 0 auto; padding: 32px 20px 48px; }
+  header { margin-bottom: 28px; }
+  .tag {
+    display: inline-block; font-size: 12px; letter-spacing: .08em; text-transform: uppercase;
+    color: var(--accent); border: 1px solid var(--accent); border-radius: 999px; padding: 2px 10px;
+  }
+  h1 { font-size: 34px; line-height: 1.15; margin: 12px 0 6px; }
+  header h2.sub { font-size: 19px; font-weight: 600; color: var(--accent); margin: 0 0 8px; }
+  header p { color: var(--muted); margin: 0; max-width: 60ch; }
+  .grid { display: grid; gap: 16px; grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); }
+  a.card {
+    display: block; text-decoration: none; color: inherit; background: var(--card);
+    border: 1px solid var(--line); border-radius: 14px; padding: 20px;
+    transition: border-color .15s, transform .15s;
+  }
+  a.card:hover, a.card:focus-visible { border-color: var(--accent); transform: translateY(-2px); outline: none; }
+  .icon { font-size: 28px; line-height: 1; }
+  .card h2 { font-size: 20px; margin: 12px 0 4px; }
+  .card p { margin: 0 0 14px; color: var(--muted); font-size: 15px; }
+  .status { display: flex; align-items: center; gap: 8px; font-size: 13px; color: var(--muted); }
+  .dot { width: 9px; height: 9px; border-radius: 50%; background: var(--off); flex: none; }
+  .dot.ok { background: var(--ok); } .dot.warn { background: var(--warn); }
+  form.search { display: flex; gap: 8px; margin: 0 0 20px; }
+  form.search input { flex: 1; min-width: 0; font: inherit; color: var(--ink); background: var(--card);
+    border: 1px solid var(--line); border-radius: 12px; padding: 12px 14px; }
+  form.search input:focus { outline: 2px solid var(--accent); border-color: transparent; }
+  form.search button { font: inherit; font-weight: 600; border: 0; border-radius: 12px; padding: 12px 16px;
+    background: var(--accent); color: #fff; cursor: pointer; }
+  footer { margin-top: 32px; padding-top: 18px; border-top: 1px solid var(--line); color: var(--muted); font-size: 14px; }
+  footer code { background: var(--card); border: 1px solid var(--line); border-radius: 6px; padding: 1px 6px; }
+</style>
+<link rel="stylesheet" href="/theme.css">
+<script src="/codex.js"></script>
+</head>
+<body>
+<main>
+  <header>
+    <span class="tag">Works offline</span>
+    <h1>CODEX</h1>
+    <h2 class="sub">Compact Offline Data Explorer</h2>
+    <p>Reference material, maps and important files, stored on this device. No internet needed.</p>
+  </header>
+
+  <form class="search" action="/search/" method="get" role="search">
+    <input type="search" name="q" placeholder="Search everything" aria-label="Search">
+    <button type="submit">Search</button>
+  </form>
+
+  <div class="grid">
+    <a class="card" href="/browse/">
+      <div class="icon" aria-hidden="true">📁</div>
+      <h2>Files</h2>
+      <p>Documents, PDFs and records. Browse and download, no login needed.</p>
+      <div class="status"><span class="dot" id="s-files"></span><span id="t-files">Checking…</span></div>
+    </a>
+    <a class="card" href="/wiki/">
+      <div class="icon" aria-hidden="true">📚</div>
+      <h2>Library</h2>
+      <p>Wikipedia, medical references, repair guides, books and courses.</p>
+      <div class="status"><span class="dot" id="s-wiki"></span><span id="t-wiki">Checking…</span></div>
+    </a>
+    <a class="card" href="/maps/">
+      <div class="icon" aria-hidden="true">🗺️</div>
+      <h2>Maps</h2>
+      <p>Street map of your region. Pan and zoom without internet.</p>
+      <div class="status"><span class="dot" id="s-maps"></span><span id="t-maps">Checking…</span></div>
+    </a>
+  </div>
+
+  <footer>
+    On the same Wi-Fi as CODEX, open <code data-codex="local">http://@HOST@.local</code>
+    (or <code data-codex="ip">http://@IP@</code>). If your phone warns that the network has no internet, choose to stay connected.
+    <br><br><a href="/admin/">Admin</a> (password required).
+  </footer>
+</main>
+
+<script>
+  // Shows whether each section is ready. Purely informational: the links work either way.
+  function mark(id, state, text) {
+    document.getElementById("s-" + id).className = "dot " + state;
+    document.getElementById("t-" + id).textContent = text;
+  }
+  async function check(id, url, okText, missingText, method = "GET") {
+    try {
+      const r = await fetch(url, { method, cache: "no-store" });
+      if (r.ok) mark(id, "ok", okText);
+      else mark(id, "warn", missingText);
+    } catch (e) {
+      mark(id, "warn", missingText);
+    }
+  }
+  check("files", "/browse/data/","Ready", "Not available");
+  check("wiki", "/wiki/", "Ready", "No libraries added yet");
+  // HEAD for the map: it only asks whether the file exists, without downloading it.
+  check("maps", "/maps/region.pmtiles", "Ready", "No map added yet", "HEAD");
+</script>
+</body>
+</html>

@@ -1,0 +1,683 @@
+# CODEX search synonyms
+# One group per line: words or phrases that mean the same thing, separated by commas.
+# When a search contains one of them, CODEX also searches the first two others in its group,
+# so put the most useful alternatives first. Lines starting with # are notes.
+# Edit this list in Admin → Search. "Reset to defaults" brings back the original list.
+
+# ---------------------------------------------------------------- First aid & emergencies
+bleeding, hemorrhage, blood loss, haemorrhage
+nosebleed, epistaxis, bloody nose
+heart attack, myocardial infarction
+cardiac arrest, heart stopped, sudden cardiac death
+cpr, cardiopulmonary resuscitation, chest compressions
+aed, defibrillator, automated external defibrillator
+rescue breathing, mouth to mouth, artificial respiration
+choking, airway obstruction, heimlich maneuver
+heimlich maneuver, abdominal thrusts
+recovery position, lateral position
+unconscious, unresponsive, passed out
+fainting, syncope, passing out
+shock, circulatory shock
+anaphylaxis, severe allergic reaction, anaphylactic shock
+allergic reaction, allergy, hypersensitivity
+epipen, epinephrine auto injector, adrenaline auto injector
+epinephrine, adrenaline
+tourniquet, bleeding control
+pressure bandage, compression bandage
+gauze, dressing, wound dressing
+wound packing, hemostatic packing
+broken bone, fracture
+compound fracture, open fracture
+splint, splinting, immobilize
+sling, arm sling
+dislocation, dislocated joint
+sprain, ligament injury, sprained ankle
+strain, pulled muscle, muscle strain
+concussion, mild traumatic brain injury, head injury
+head injury, traumatic brain injury, head trauma
+spinal injury, spinal cord injury, back injury
+neck injury, cervical spine injury, whiplash
+burn, scald, thermal burn
+chemical burn, acid burn, alkali burn
+sunburn, solar burn
+electric shock, electrocution, electrical injury
+frostbite, cold injury, frostnip
+hypothermia, low body temperature, exposure
+heat stroke, heatstroke, hyperthermia
+heat exhaustion, heat illness
+dehydration, fluid loss
+oral rehydration solution, ors, rehydration salts
+drowning, near drowning, submersion
+poisoning, toxic ingestion, overdose
+carbon monoxide poisoning, co poisoning
+snake bite, snakebite, envenomation
+spider bite, black widow bite, brown recluse bite
+bee sting, wasp sting, insect sting
+tick bite, tick removal
+dog bite, animal bite
+rabies, hydrophobia
+puncture wound, stab wound, penetrating injury
+gunshot wound, gsw, ballistic injury
+laceration, cut, gash
+abrasion, scrape, road rash
+blister, friction blister
+splinter, sliver
+stitches, sutures
+butterfly bandage, wound closure strips, steri strips
+eye injury, eye trauma, ocular injury
+something in eye, foreign body in eye
+crush injury, crush syndrome
+amputation, severed limb
+triage, casualty sorting
+first aid kit, medical kit, emergency kit
+trauma kit, ifak, individual first aid kit
+ambulance, ems, emergency medical services
+emergency room, er, emergency department
+evacuation, evac
+
+# ---------------------------------------------------------------- Illness & conditions
+stroke, cerebrovascular accident, brain attack
+mini stroke, transient ischemic attack, tia
+seizure, convulsion, fit
+epilepsy, seizure disorder
+fever, pyrexia, high temperature
+febrile seizure, fever fit
+cold, common cold, upper respiratory infection
+flu, influenza
+covid, covid-19, coronavirus
+sore throat, pharyngitis
+strep throat, streptococcal pharyngitis
+tonsillitis, swollen tonsils
+earache, ear pain, otalgia
+ear infection, otitis media
+sinus infection, sinusitis
+pneumonia, lung infection
+bronchitis, chest cold
+asthma, wheezing, reactive airway
+asthma attack, asthma exacerbation
+inhaler, puffer, bronchodilator
+shortness of breath, dyspnea, breathlessness
+copd, chronic obstructive pulmonary disease, emphysema
+tuberculosis, tb, consumption
+headache, cephalalgia
+migraine, migraine headache
+dizziness, vertigo, lightheadedness
+nausea, queasiness, upset stomach
+vomiting, emesis, throwing up
+diarrhea, diarrhoea, loose stools
+constipation, hard stools
+stomach ache, abdominal pain, belly pain
+heartburn, acid reflux, gerd
+indigestion, dyspepsia
+ulcer, peptic ulcer, stomach ulcer
+appendicitis, appendix inflammation
+food poisoning, foodborne illness
+gastroenteritis, stomach flu, stomach bug
+cholera, vibrio cholerae
+dysentery, bloody diarrhea
+giardia, giardiasis, beaver fever
+hepatitis, liver inflammation
+jaundice, icterus, yellow skin
+kidney stone, renal calculus, nephrolithiasis
+urinary tract infection, uti, bladder infection
+kidney infection, pyelonephritis
+diabetes, diabetes mellitus
+low blood sugar, hypoglycemia, hypoglycaemia
+high blood sugar, hyperglycemia, hyperglycaemia
+diabetic ketoacidosis, dka
+insulin shock, insulin reaction
+high blood pressure, hypertension
+low blood pressure, hypotension
+heart failure, congestive heart failure, chf
+angina, chest pain
+irregular heartbeat, arrhythmia, palpitations
+atrial fibrillation, afib
+blood clot, thrombosis
+deep vein thrombosis, dvt, leg clot
+pulmonary embolism, pe, lung clot
+anemia, anaemia, low iron
+sickle cell, sickle cell disease
+infection, sepsis
+blood poisoning, sepsis, septicemia
+cellulitis, skin infection
+abscess, boil, pus pocket
+gangrene, tissue death, necrosis
+tetanus, lockjaw
+lyme disease, borreliosis
+malaria, plasmodium infection
+typhoid, typhoid fever
+measles, rubeola
+german measles, rubella
+chickenpox, varicella
+shingles, herpes zoster
+mumps, parotitis
+whooping cough, pertussis
+mono, mononucleosis, glandular fever
+pink eye, conjunctivitis
+stye, sty, hordeolum
+rash, dermatitis, skin rash
+eczema, atopic dermatitis
+hives, urticaria
+poison ivy, poison oak, urushiol rash
+athlete's foot, tinea pedis, foot fungus
+ringworm, tinea, fungal skin infection
+yeast infection, candidiasis, thrush
+lice, head lice, pediculosis
+scabies, mites
+bed bugs, bedbugs
+warts, verruca
+acne, pimples, zits
+dandruff, seborrheic dermatitis
+arthritis, joint inflammation
+osteoarthritis, degenerative joint disease
+rheumatoid arthritis, ra
+gout, uric acid arthritis
+back pain, lumbago, lower back pain
+sciatica, sciatic nerve pain
+carpal tunnel, carpal tunnel syndrome
+tendonitis, tendinitis
+bursitis, joint swelling
+osteoporosis, bone loss, brittle bones
+cancer, malignancy, tumor
+tumor, tumour, growth
+leukemia, leukaemia, blood cancer
+depression, major depressive disorder, low mood
+anxiety, anxiety disorder, panic
+panic attack, anxiety attack
+ptsd, post traumatic stress disorder, combat stress
+insomnia, sleeplessness, trouble sleeping
+suicide prevention, crisis support
+dementia, alzheimer's
+alcohol withdrawal, delirium tremens, dts
+addiction, substance use disorder, dependence
+toothache, tooth pain, dental pain
+cavity, tooth decay, dental caries
+gum disease, gingivitis, periodontitis
+dental abscess, tooth abscess
+knocked out tooth, avulsed tooth
+pregnancy, pregnant, prenatal
+childbirth, giving birth, labor and delivery
+miscarriage, pregnancy loss
+morning sickness, pregnancy nausea
+breastfeeding, nursing, lactation
+newborn, neonate, infant
+diaper rash, nappy rash
+colic, crying baby
+croup, barking cough
+teething, tooth eruption
+altitude sickness, mountain sickness, ams
+motion sickness, seasickness, carsickness
+jet lag, circadian disruption
+radiation sickness, acute radiation syndrome
+malnutrition, undernutrition, starvation
+scurvy, vitamin c deficiency
+rickets, vitamin d deficiency
+trench foot, immersion foot
+blood pressure, bp
+heart rate, pulse
+breathing rate, respiratory rate
+oxygen level, oxygen saturation, spo2
+body temperature, temp
+
+# ---------------------------------------------------------------- Body
+belly, abdomen, stomach
+chest, thorax
+collarbone, clavicle
+shoulder blade, scapula
+breastbone, sternum
+kneecap, patella
+shin bone, tibia
+thigh bone, femur
+backbone, spine, vertebral column
+skull, cranium
+jaw, mandible
+voice box, larynx
+windpipe, trachea
+gullet, esophagus, oesophagus
+bowel, intestine, gut
+eardrum, tympanic membrane
+pupil, eye pupil
+tendon, sinew
+
+# ---------------------------------------------------------------- Medicines
+painkiller, analgesic, pain relief
+ibuprofen, advil, motrin
+acetaminophen, paracetamol, tylenol
+aspirin, acetylsalicylic acid, bayer
+naproxen, aleve
+nsaid, anti inflammatory
+diphenhydramine, benadryl, antihistamine
+loratadine, claritin
+cetirizine, zyrtec
+antihistamine, allergy medicine
+loperamide, imodium, anti diarrheal
+bismuth subsalicylate, pepto bismol
+antacid, tums, calcium carbonate
+omeprazole, prilosec
+famotidine, pepcid
+dimenhydrinate, dramamine
+meclizine, bonine, antivert
+hydrocortisone, cortisone cream
+antibiotic ointment, neosporin, triple antibiotic
+bacitracin, antibiotic ointment
+pseudoephedrine, sudafed, decongestant
+guaifenesin, mucinex, expectorant
+dextromethorphan, cough suppressant, robitussin
+cough syrup, cough medicine
+amoxicillin, penicillin antibiotic
+doxycycline, tetracycline antibiotic
+ciprofloxacin, cipro
+azithromycin, z pack, zithromax
+cephalexin, keflex
+metronidazole, flagyl
+sulfamethoxazole trimethoprim, bactrim, septra
+clotrimazole, lotrimin, antifungal cream
+miconazole, monistat
+permethrin, lice treatment, scabies cream
+prednisone, steroid, corticosteroid
+albuterol, salbutamol, ventolin
+nitroglycerin, nitro, glyceryl trinitrate
+insulin, insulin injection
+metformin, glucophage
+glucose tablets, glucose gel, dextrose
+potassium iodide, ki tablets, iodine tablets
+activated charcoal, charcoal
+naloxone, narcan
+ondansetron, zofran, anti nausea
+lidocaine, local anesthetic, numbing cream
+iodine, povidone iodine, betadine
+rubbing alcohol, isopropyl alcohol
+hydrogen peroxide, peroxide
+saline, salt water solution
+petroleum jelly, vaseline
+vitamin c, ascorbic acid
+vitamin d, cholecalciferol
+vitamin b1, thiamine
+vitamin b12, cobalamin
+folic acid, folate
+dosage, dose, dosing
+side effects, adverse effects
+expired medicine, medication expiration, drug shelf life
+
+# ---------------------------------------------------------------- Water
+water purification, water disinfection, water treatment, purify water
+boil water, boiling water, rolling boil
+water filter, water filtration
+bleach water treatment, chlorine disinfection, chlorinating water
+water purification tablets, chlorine dioxide tablets, iodine tablets
+sodis, solar water disinfection
+drinking water, potable water
+water storage, storing water
+rainwater harvesting, rain catchment, rainwater collection
+well, water well
+hand pump, well pump
+cistern, water tank
+gray water, greywater
+desalination, removing salt from water
+distillation, distilled water
+
+# ---------------------------------------------------------------- Food & cooking
+food preservation, preserving food, food storage
+canning, home canning, bottling
+pressure canning, pressure canner
+water bath canning, boiling water canning
+dehydrating food, food drying, dehydrator
+smoking meat, smokehouse, cold smoking
+curing meat, salt curing
+jerky, dried meat
+pickling, pickles, brining
+fermentation, fermenting, lacto fermentation
+sauerkraut, fermented cabbage
+root cellar, cold storage
+freezing food, freezer storage
+shelf life, expiration date, best before
+mre, meal ready to eat, ration
+emergency food, survival food, food rations
+botulism, clostridium botulinum
+foraging, wild edibles, edible plants
+edible mushrooms, mushroom identification, fungi
+bread, baking bread
+sourdough, sourdough starter, wild yeast
+flour, wheat flour
+cornmeal, maize meal
+rice, cooking rice
+beans, legumes, pulses
+dried beans, cooking beans
+butchering, butchery, processing meat
+field dressing, gutting, dressing game
+hunting, game hunting
+trapping, snares, traps
+fishing, angling
+fish cleaning, gutting fish, filleting
+cast iron, cast iron skillet
+dutch oven, camp oven
+rocket stove, wood stove cooking
+solar cooker, solar oven
+campfire cooking, open fire cooking
+baby formula, infant formula
+calories, kcal, energy intake
+protein, amino acids
+vegetable oil, cooking oil
+lard, animal fat
+salt, sodium chloride
+baking soda, sodium bicarbonate, bicarbonate of soda
+vinegar, acetic acid
+sugar, sucrose
+honey, raw honey
+
+# ---------------------------------------------------------------- Garden & farm
+garden, gardening, vegetable garden
+compost, composting, compost pile
+fertilizer, fertiliser, plant food
+manure, animal manure, dung
+seed saving, saving seeds, seed collection
+seed starting, germination, sowing seeds
+transplanting, planting out
+crop rotation, rotating crops
+companion planting, plant companions
+raised bed, raised garden bed
+greenhouse, hothouse, glasshouse
+cold frame, hotbed
+irrigation, watering, drip irrigation
+mulch, mulching
+weeds, weeding, weed control
+pests, garden pests, pest control
+aphids, greenfly, plant lice
+blight, plant disease
+soil, topsoil, dirt
+soil ph, soil acidity
+potatoes, potato growing
+tomatoes, tomato plants
+corn, maize
+squash, pumpkin, zucchini
+beans, bean plants
+herbs, herb garden
+fruit trees, orchard
+pruning, trimming trees
+grafting, tree grafting
+chickens, poultry, hens
+egg laying, laying hens
+goats, goat keeping
+cattle, cows, beef cattle
+dairy, milking, milk production
+pigs, hogs, swine
+rabbits, rabbit raising
+beekeeping, apiculture, honey bees
+livestock, farm animals
+hay, fodder, animal feed
+fencing, farm fence
+veterinary, vet, animal health
+
+# ---------------------------------------------------------------- Shelter, fire & outdoors
+shelter, emergency shelter, survival shelter
+tarp shelter, tarp tent
+debris hut, leaf hut
+lean to, lean-to shelter
+tent, camping tent
+sleeping bag, bedroll
+fire starting, fire making, starting a fire
+ferro rod, ferrocerium rod, fire steel
+flint and steel, striker
+tinder, kindling, fire starter
+matches, waterproof matches
+lighter, butane lighter
+firewood, fuel wood, cordwood
+knots, knot tying, rope knots
+bowline, bowline knot
+rope, cordage, line
+paracord, 550 cord, parachute cord
+navigation, wayfinding, orienteering
+compass, magnetic compass
+map reading, topographic map, topo map
+gps, global positioning system
+north star, polaris
+signal mirror, heliograph
+distress signal, sos, mayday
+whistle, signal whistle
+lost, getting lost, lost in the woods
+hiking, backpacking, trekking
+camping, camp
+survival kit, bug out bag, go bag
+everyday carry, edc
+knife, survival knife
+axe, ax, hatchet
+saw, bow saw, folding saw
+headlamp, head torch
+flashlight, torch
+binoculars, field glasses
+wild animals, wildlife
+bear safety, bear encounter
+cougar, mountain lion, puma
+rattlesnake, pit viper
+venomous snakes, poisonous snakes
+poisonous plants, toxic plants
+poison hemlock, water hemlock
+
+# ---------------------------------------------------------------- Weather & disasters
+earthquake, quake, seismic
+tsunami, tidal wave
+hurricane, cyclone, typhoon
+tornado, twister
+flood, flooding, flash flood
+wildfire, forest fire, bushfire
+evacuation route, escape route
+drought, dry spell
+blizzard, snowstorm, winter storm
+ice storm, freezing rain
+lightning, thunderstorm
+heat wave, extreme heat
+cold snap, extreme cold
+volcano, volcanic eruption
+landslide, mudslide
+avalanche, snow slide
+power outage, blackout, power cut
+nuclear fallout, radioactive fallout
+radiation, ionizing radiation
+emp, electromagnetic pulse
+pandemic, epidemic, outbreak
+quarantine, isolation
+civil unrest, riot
+emergency plan, family emergency plan, disaster plan
+emergency preparedness, prepping, disaster preparedness
+weather forecast, forecasting weather
+barometer, air pressure
+clouds, cloud types
+
+# ---------------------------------------------------------------- Power & electrical
+generator, power generator, genset
+solar panel, photovoltaic, solar power
+solar charge controller, charge controller, mppt
+inverter, power inverter
+battery bank, battery storage
+deep cycle battery, marine battery
+lithium battery, lifepo4, lithium iron phosphate
+lead acid battery, flooded battery
+car battery, automotive battery, 12v battery
+battery charger, trickle charger
+jump start, jump starter, jumper cables
+wind turbine, wind power
+hydro power, micro hydro
+extension cord, extension lead
+circuit breaker, breaker
+fuse, fuse box
+outlet, receptacle, power socket
+light switch, wall switch
+wiring, electrical wiring
+ground, earth, grounding
+voltage, volts
+current, amps, amperage
+multimeter, voltmeter
+soldering, solder
+power bank, portable charger
+usb charger, phone charger
+led, light emitting diode
+flashlight batteries, aa batteries
+kerosene lamp, oil lamp, hurricane lamp
+candles, candle light
+
+# ---------------------------------------------------------------- Radio & communication
+ham radio, amateur radio
+two way radio, walkie talkie, handheld radio
+gmrs, general mobile radio service
+frs, family radio service
+cb radio, citizens band
+shortwave, shortwave radio, hf radio
+weather radio, noaa weather radio
+antenna, aerial
+morse code, cw, telegraphy
+call sign, callsign
+repeater, radio repeater
+frequency, channel
+satellite phone, sat phone
+mesh network, meshtastic
+phonetic alphabet, nato alphabet
+
+# ---------------------------------------------------------------- Home repair & tools
+plumbing, pipes, plumbing repair
+leak, leaking, water leak
+clogged drain, blocked drain
+toilet repair, running toilet
+faucet, tap
+water heater, hot water heater, boiler
+septic tank, septic system
+pipe repair, burst pipe
+frozen pipes, pipe freeze
+shutoff valve, stop valve, water shutoff
+gas leak, natural gas leak
+propane, lpg
+gas shutoff, gas valve
+furnace, heater, heating system
+wood stove, woodstove, wood burner
+chimney, flue
+chimney fire, flue fire
+fireplace, hearth
+insulation, insulating
+drywall, plasterboard, sheetrock
+roof repair, roof leak
+gutter, rain gutter, eavestrough
+window repair, broken window
+door repair, sticking door
+lock, door lock
+caulk, caulking, sealant
+duct tape, gaffer tape
+glue, adhesive
+epoxy, epoxy resin
+wd 40, penetrating oil, lubricant
+rust, corrosion, oxidation
+rust removal, removing rust
+paint, painting
+wood finish, wood stain, varnish
+sanding, sandpaper
+screwdriver, driver
+wrench, spanner
+adjustable wrench, crescent wrench
+pliers, plyers
+hammer, claw hammer
+drill, power drill
+hand drill, brace and bit
+circular saw, skill saw
+hacksaw, metal saw
+chisel, wood chisel
+level, spirit level
+tape measure, measuring tape
+vise, vice
+clamp, c clamp
+nails, nailing
+screws, wood screws
+bolts, nuts and bolts
+welding, welder
+woodworking, carpentry
+blacksmithing, forging, smithing
+sharpening, knife sharpening, whetstone
+chainsaw, chain saw
+lawn mower, lawnmower
+small engine, small engine repair
+sewing, stitching
+sewing machine, sewing machine repair
+mending clothes, clothing repair, patching
+knitting, knit
+leatherwork, leather working
+soap making, soapmaking
+candle making, candlemaking
+cleaning, disinfecting
+disinfectant, sanitizer, sanitiser
+hand sanitizer, alcohol hand rub
+mold, mould, mildew
+pest control, extermination
+mice, rodents, rats
+cockroaches, roaches
+
+# ---------------------------------------------------------------- Vehicles
+car, automobile, vehicle
+truck, pickup truck
+motorcycle, motorbike
+bicycle, bike, cycle
+bicycle repair, bike repair
+flat tire, flat tyre, puncture
+tire, tyre
+spare tire, spare wheel
+changing a tire, tire change, wheel change
+engine oil, motor oil
+oil change, changing oil
+coolant, antifreeze, radiator fluid
+radiator, cooling system
+overheating engine, engine overheating
+brakes, brake system
+brake pads, brake shoes
+alternator, charging system
+starter, starter motor
+spark plug, sparkplug
+fuel, gasoline, petrol
+diesel, diesel fuel
+fuel filter, gas filter
+air filter, engine air filter
+transmission, gearbox
+clutch, clutch pedal
+check engine light, engine warning light
+obd, obd2, diagnostic code
+windshield, windscreen
+wiper, windshield wiper
+car won't start, engine won't start, no start
+stuck in snow, stuck in mud, vehicle recovery
+tow, towing
+snow chains, tire chains
+
+# ---------------------------------------------------------------- Electronics & computers
+phone, cell phone, mobile phone, smartphone
+iphone, apple phone
+android, android phone
+battery replacement, battery swap
+screen replacement, broken screen, cracked screen
+charging port, charge port
+laptop, notebook computer
+computer, pc
+router, wifi router
+wifi, wi-fi, wireless network
+password, passcode
+water damage, wet phone, liquid damage
+
+# ---------------------------------------------------------------- Common words & spellings
+color, colour
+gray, grey
+center, centre
+meter, metre
+liter, litre
+aluminum, aluminium
+sulfur, sulphur
+behavior, behaviour
+labor, labour
+mold, mould
+tire, tyre
+pediatric, paediatric
+orthopedic, orthopaedic
+anesthesia, anaesthesia
+estrogen, oestrogen
+fetus, foetus
+cesarean, caesarean, c section
+kid, child, children
+baby, infant
+elderly, older adults, seniors
+diy, do it yourself, homemade
+repair, fix, fixing
+kilogram, kg
+kilometer, kilometre, km

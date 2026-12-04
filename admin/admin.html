@@ -1,0 +1,927 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>CODEX · Admin</title>
+<style>
+  :root {
+    --bg: #f5f3ee; --card: #ffffff; --ink: #1d1f21; --muted: #5d6166;
+    --line: #dedbd3; --accent: #2f6f5e; --ok: #2e7d32; --warn: #b26a00; --bad: #c62828; --off: #9aa0a6;
+  }
+  * { box-sizing: border-box; }
+  body { margin: 0; background: var(--bg); color: var(--ink);
+         font: 16px/1.5 system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; }
+  main { max-width: 880px; margin: 0 auto; padding: 20px 16px 88px; }
+  /* The same Home button on every CODEX page: bottom-left, where nothing else sits */
+  .home { position: fixed; left: 12px; bottom: 12px; z-index: 50; background: #f5923e; color: #1b1d1f !important;
+          padding: 10px 16px; border-radius: 999px; font: 600 15px system-ui, sans-serif; text-decoration: none;
+          box-shadow: 0 2px 8px rgba(0,0,0,.35); }
+  .tag { display: inline-block; font-size: 12px; letter-spacing: .08em; text-transform: uppercase;
+         color: var(--accent); border: 1px solid var(--accent); border-radius: 999px; padding: 2px 10px; }
+  h1 { font-size: 30px; line-height: 1.15; margin: 10px 0 14px; }
+
+  /* Tabs */
+  nav.tabs { position: sticky; top: 0; z-index: 5; background: var(--bg); display: flex; gap: 4px;
+             overflow-x: auto; scrollbar-width: none; border-bottom: 1px solid var(--line); margin: 0 -16px 18px;
+             padding: 0 16px; }
+  nav.tabs::-webkit-scrollbar { display: none; }
+  nav.tabs a { flex: none; text-decoration: none; color: var(--muted); font-weight: 600; font-size: 14px;
+               padding: 12px 7px 10px; border-bottom: 3px solid transparent; }
+  nav.tabs a[aria-current="page"] { color: var(--ink); border-bottom-color: var(--accent); }
+
+  .grid { display: grid; gap: 16px; grid-template-columns: repeat(auto-fit, minmax(260px, 1fr)); }
+  .stack { display: grid; gap: 16px; }
+  .card { background: var(--card); border: 1px solid var(--line); border-radius: 14px; padding: 18px; }
+  .card h2 { font-size: 18px; margin: 0 0 10px; display: flex; align-items: baseline; gap: 10px; }
+  .card h2 .view { margin-left: auto; font-size: 14px; color: var(--accent); text-decoration: none; font-weight: 600; }
+  .card p { margin: 0 0 12px; color: var(--muted); font-size: 14px; }
+  .card p:last-child { margin-bottom: 0; }
+  .row { display: flex; justify-content: space-between; align-items: center; gap: 12px; padding: 7px 0;
+         border-top: 1px solid var(--line); font-size: 15px; }
+  .row:first-child { border-top: 0; }
+  .row .v { color: var(--muted); font-size: 14px; text-align: right; }
+  .muted { color: var(--muted); font-size: 14px; }
+  .dot { display: inline-block; width: 9px; height: 9px; border-radius: 50%; background: var(--off); margin-right: 6px; }
+  .dot.ok { background: var(--ok); } .dot.bad { background: var(--bad); }
+  a.btn, button { display: inline-block; font: inherit; font-weight: 600; border: 0; border-radius: 12px;
+                  padding: 11px 16px; background: var(--accent); color: #fff; cursor: pointer;
+                  text-decoration: none; text-align: center; }
+  button.ghost, a.ghost { background: var(--card); color: var(--accent); border: 1px solid var(--line); }
+  button.danger { background: var(--card); color: var(--bad); border: 1px solid var(--line); }
+  button:disabled { opacity: .5; cursor: default; }
+  .btns { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 12px; }
+  .msg { font-size: 14px; margin-top: 8px; color: var(--muted); min-height: 1.5em; }
+  [hidden] { display: none !important; }
+
+  /* Lists */
+  h2.sec { font-size: 18px; margin: 24px 0 8px; }
+  .list { background: var(--card); border: 1px solid var(--line); border-radius: 14px; overflow: hidden; }
+  .lrow { display: flex; gap: 12px; align-items: center; padding: 12px 14px; border-top: 1px solid var(--line); }
+  .lrow:first-child { border-top: 0; }
+  .lrow .grow { flex: 1; min-width: 0; }
+  .lrow .t { font-weight: 600; overflow-wrap: anywhere; }
+  .lrow .s { color: var(--muted); font-size: 13px; overflow-wrap: anywhere; }
+  .lrow .d { font-size: 13px; margin-top: 2px; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
+  .lrow button { padding: 8px 12px; font-size: 14px; flex: none; }
+  .lrow .side { display: flex; flex-direction: column; gap: 6px; flex: none; }
+  .badge { display: inline-block; font-size: 11px; font-weight: 600; padding: 1px 7px; border-radius: 999px;
+           border: 1px solid var(--line); color: var(--muted); margin-left: 4px; vertical-align: 1px; }
+  .badge.hi { border-color: var(--accent); color: var(--accent); }
+  .bar { height: 6px; background: var(--line); border-radius: 999px; overflow: hidden; margin-top: 6px; }
+  .bar span { display: block; height: 100%; background: var(--accent); }
+  .row-note { color: var(--muted); padding: 14px; font-size: 14px; }
+  .opts { display: flex; flex-wrap: wrap; gap: 6px 14px; margin-top: 6px; font-size: 13px; color: var(--muted); }
+  .opts select { font: inherit; color: var(--ink); background: var(--card); border: 1px solid var(--line);
+                 border-radius: 8px; padding: 3px 6px; margin-left: 2px; }
+  .libsearch { display: flex; flex-wrap: wrap; gap: 8px; margin: 8px 0; }
+  .libsearch input { flex: 1 1 200px; min-width: 0; font: inherit; color: var(--ink); background: var(--card);
+                     border: 1px solid var(--line); border-radius: 12px; padding: 11px 14px; }
+  .libsearch select { font: inherit; color: var(--ink); background: var(--card); border: 1px solid var(--line);
+                      border-radius: 12px; padding: 10px; }
+  .chips { display: flex; flex-wrap: wrap; gap: 6px; margin: 6px 0; }
+  .chips button { font: inherit; font-size: 13px; font-weight: 500; color: var(--accent); background: var(--card);
+                  border: 1px solid var(--line); border-radius: 999px; padding: 5px 11px; cursor: pointer; }
+  .card.wide { grid-column: 1 / -1; }
+  .bgrid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 10px; margin-bottom: 20px; }
+  @media (max-width: 760px) { .bgrid { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+  @media (max-width: 480px) { .bgrid { grid-template-columns: 1fr; } }
+  #bundle-detail { margin: 0 0 20px; }
+  .bcard { background: var(--card); border: 1px solid var(--line); border-radius: 14px; padding: 14px;
+           display: flex; flex-direction: column; gap: 6px; }
+  .bcard.star { border: 2px solid var(--accent); }
+  .bcard .t { font-weight: 700; font-size: 16px; }
+  .bcard .d { color: var(--muted); font-size: 14px; flex: 1; }
+  .bcard .z { font-size: 14px; }
+  .bcard .ok { color: var(--ok); font-weight: 600; }
+  .bcard button { margin-top: 4px; }
+  .badge.start { border-color: var(--accent); color: var(--accent); margin-left: 0; align-self: flex-start; }
+  .bitem { display: flex; justify-content: space-between; gap: 10px; align-items: flex-start; padding: 7px 0;
+           border-top: 1px solid var(--line); font-size: 15px; }
+  .bitem:first-of-type { border-top: 0; }
+  .bitem label { display: flex; gap: 8px; align-items: flex-start; cursor: pointer; }
+  .bitem input { margin-top: 4px; }
+  .bitem .v { color: var(--muted); font-size: 14px; white-space: nowrap; }
+  .stbar { display: flex; height: 14px; border-radius: 999px; overflow: hidden; background: var(--line); margin: 4px 0 12px; }
+  .stbar span { display: block; height: 100%; }
+  .sw { display: inline-block; width: 10px; height: 10px; border-radius: 3px; margin-right: 8px; vertical-align: 0; }
+  .row a.go { color: var(--accent); text-decoration: none; font-weight: 600; margin-left: 8px; }
+  h3.sub { font-size: 15px; margin: 16px 0 4px; }
+  .states { max-height: 360px; overflow-y: auto; border: 1px solid var(--line); border-radius: 10px; padding: 6px 10px; }
+  .states label { font-size: 14px; padding: 4px 0; display: flex; gap: 8px; align-items: flex-start; cursor: pointer; }
+  .states label input { margin-top: 3px; flex: none; }
+  #mr-chosen button { color: var(--ink); font-weight: 500; }
+  .states .rrow { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+  .states .inner { margin-left: 22px; border-left: 1px solid var(--line); padding-left: 8px; }
+  .states button.more { font-size: 12px; font-weight: 600; padding: 2px 8px; border-radius: 999px; flex: none;
+                        background: var(--card); color: var(--accent); border: 1px solid var(--line); }
+  .find { width: 100%; font: inherit; font-size: 15px; color: var(--ink); background: var(--card); margin: 4px 0 8px;
+          border: 1px solid var(--line); border-radius: 10px; padding: 9px 12px; }
+  textarea { width: 100%; min-height: 360px; font: 14px/1.45 ui-monospace, Menlo, Consolas, monospace;
+             color: var(--ink); background: var(--bg); border: 1px solid var(--line); border-radius: 10px;
+             padding: 10px 12px; resize: vertical; }
+  textarea:focus { outline: 2px solid var(--accent); border-color: transparent; }
+</style>
+<link rel="stylesheet" href="/theme.css">
+</head>
+<body>
+<main>
+  <a class="home" href="/">← Home</a>
+  <span class="tag">Admin</span>
+  <h1>CODEX Control Panel</h1>
+
+  <nav class="tabs" id="tabs" aria-label="Sections">
+    <a href="#overview">Overview</a><a href="#library">Library</a><a href="#maps">Maps</a>
+    <a href="#search">Search</a><a href="#files">Files</a><a href="#extras">Extras</a>
+  </nav>
+
+  <!-- ============ Overview ============ -->
+  <section id="tab-overview" class="grid">
+    <div class="card">
+      <h2>Services</h2>
+      <div id="services"><div class="muted">Checking…</div></div>
+    </div>
+    <div class="card">
+      <h2>System</h2>
+      <div id="system"><div class="muted">Checking…</div></div>
+    </div>
+    <div class="card">
+      <h2>Power</h2>
+      <p>Always shut down here before unplugging the battery.</p>
+      <div class="btns">
+        <button class="danger" id="shutdown">Shut down</button>
+        <button class="ghost" id="reboot">Restart</button>
+      </div>
+      <div class="msg" id="power-msg"></div>
+    </div>
+    <div class="card wide">
+      <h2>Storage</h2>
+      <p id="st-total" class="muted">Checking…</p>
+      <div class="stbar" id="st-bar"></div>
+      <div id="st-groups"></div>
+      <h3 class="sub">Biggest items</h3>
+      <div id="st-big"></div>
+    </div>
+  </section>
+
+  <!-- ============ Extras ============ -->
+  <section id="tab-extras" class="grid" hidden>
+    <div class="card">
+      <h2>Notice board <a class="view" href="/">View home ›</a></h2>
+      <p>A message at the top of the home page for everyone, like where to get water or when to meet.
+        Leave it empty to hide it.</p>
+      <textarea id="notice" maxlength="2000" style="min-height:110px;font:15px/1.45 system-ui,sans-serif"
+        placeholder="e.g. Water at the community centre, 9 am – 5 pm."></textarea>
+      <div class="btns"><button id="notice-save">Post</button><button class="ghost" id="notice-clear">Clear</button></div>
+      <div class="msg" id="notice-msg"></div>
+    </div>
+    <div class="card">
+      <h2>Sign and QR codes</h2>
+      <p>A printable sign: one QR code joins the Wi-Fi, the other opens CODEX. Tape it to the box.</p>
+      <div class="opts" style="flex-direction:column;gap:8px;font-size:14px">
+        <label>Wi-Fi name <input id="wf-ssid" class="find" style="margin:2px 0 0"></label>
+        <label>Wi-Fi password (empty if open) <input id="wf-pass" class="find" style="margin:2px 0 0"></label>
+        <label>CODEX address <input id="wf-addr" class="find" style="margin:2px 0 0"></label>
+      </div>
+      <div class="btns"><button id="wf-save">Save and open sign</button></div>
+      <div class="msg" id="wf-msg"></div>
+    </div>
+  </section>
+
+  <!-- ============ Library ============ -->
+  <section id="tab-library" hidden>
+    <h2 class="sec" style="margin-top:0">Bundles</h2>
+    <p class="muted" id="bundle-intro">Ready-made sets of libraries. Choose one to see what's inside and how big it is.</p>
+    <div class="bgrid" id="bundles"><div class="row-note">Checking…</div></div>
+    <div class="card" id="bundle-detail" hidden></div>
+
+    <div class="card">
+      <h2>Kiwix library server <a class="view" href="/wiki/">View library ›</a></h2>
+      <div id="kiwix-status" class="muted">Checking…</div>
+      <div class="btns"><button class="ghost" id="kiwix">Restart Kiwix</button></div>
+      <div class="msg" id="kiwix-msg"></div>
+    </div>
+
+    <h2 class="sec">Downloads</h2>
+    <div class="list" id="lib-queue"><div class="row-note">Nothing downloading.</div></div>
+
+    <h2 class="sec">Installed</h2>
+    <p class="muted" id="lib-space"></p>
+    <div class="list" id="lib-installed"><div class="row-note">Checking…</div></div>
+
+    <h2 class="sec">Add libraries</h2>
+    <p class="muted">Searches the official Kiwix catalogue, so the Pi needs internet for this part.
+      Downloads keep going in the background, and each one goes live as soon as it finishes.</p>
+    <form class="libsearch" id="lib-form">
+      <input type="search" id="lib-q" placeholder="Search, e.g. medicine, gutenberg, ifixit" autocomplete="off">
+      <select id="lib-lang" aria-label="Language">
+        <option value="eng">English</option><option value="spa">Spanish</option><option value="fra">French</option>
+        <option value="deu">German</option><option value="">All languages</option>
+      </select>
+      <button class="btn" type="submit">Search</button>
+    </form>
+    <div class="chips" id="lib-chips">
+      <button type="button">Wikipedia</button><button type="button">WikiMed medicine</button>
+      <button type="button">Wikivoyage</button><button type="button">Wiktionary</button>
+      <button type="button">iFixit</button><button type="button">Gutenberg</button>
+      <button type="button">Wikibooks</button><button type="button">Stack Exchange</button>
+      <button type="button">PhET</button><button type="button">TED</button>
+    </div>
+    <label class="muted" style="display:block;margin:6px 0 10px"><input type="checkbox" id="lib-replace" checked>
+      When an update finishes, remove the older version</label>
+    <div class="list" id="lib-results"><div class="row-note">Search or tap a topic above.</div></div>
+    <p><button class="btn ghost" id="lib-more" type="button" hidden>Show more</button></p>
+  </section>
+
+  <!-- ============ Maps ============ -->
+  <section id="tab-maps" class="stack" hidden>
+    <div class="card">
+      <h2>Map files <a class="view" href="/maps/">View map ›</a></h2>
+      <div id="map-files"><div class="muted">Checking…</div></div>
+      <p class="muted" style="margin-top:10px">Map files live in the <b>maps</b> folder on the SSD.
+        <code>region.pmtiles</code> is the main map.</p>
+    </div>
+    <div class="card">
+      <h2>Map regions</h2>
+      <p id="mr-current">Checking…</p>
+      <p class="muted" id="mr-loading">Loading…</p>
+      <div id="mr-picker" hidden>
+        <div class="chips" id="mr-chosen"></div>
+        <input type="search" id="mr-find" class="find" placeholder="Find a country, state or region" autocomplete="off">
+        <div class="states" id="mr-states"></div>
+      </div>
+      <div class="opts" style="margin-top:12px;font-size:14px">
+        <label>Detail <select id="mr-zoom"></select></label>
+        <label><input type="checkbox" id="mr-places" checked> Also update place and address search</label>
+      </div>
+      <div class="btns">
+        <button id="mr-go" disabled>Pick regions to download</button>
+        <button class="ghost" id="mr-check" disabled>Check space needed</button>
+        <button class="ghost" id="mr-cancel" hidden>Cancel</button>
+      </div>
+      <div class="msg" id="mr-msg"></div>
+      <div class="bar" id="mr-bar" hidden><span></span></div>
+      <p class="muted" style="margin-top:12px">Needs internet. The map comes from Protomaps' free daily world map, and
+        only the parts covering your regions are downloaded. Your current map keeps working until the new one is ready.
+        Place search downloads each region's OpenStreetMap data from Geofabrik; a big country can take many hours on the Pi.</p>
+    </div>
+    <div class="card">
+      <h2>Saved pins</h2>
+      <p>Spots everyone sees on the map, like a meeting point or water source. Add them on the map with
+        <b>+ Pin</b>.</p>
+      <div id="pins"><div class="muted">Checking…</div></div>
+    </div>
+    <div class="card">
+      <h2>Place and address search</h2>
+      <p id="places-text">Checking…</p>
+      <div class="btns"><button id="osm-places">Update place search</button>
+        <button class="ghost" id="places">Rebuild backup list from map</button></div>
+      <div class="msg" id="places-msg"></div>
+    </div>
+  </section>
+
+  <!-- ============ Search ============ -->
+  <section id="tab-search" class="stack" hidden>
+    <div class="grid">
+      <div class="card">
+        <h2>Your files</h2>
+        <p id="index-text">Checking…</p>
+        <div class="btns"><button class="ghost" id="reindex">Re-read files now</button></div>
+        <div class="msg" id="index-msg"></div>
+      </div>
+      <div class="card">
+        <h2>Spelling</h2>
+        <p id="spell-text">Checking…</p>
+        <div class="btns"><button class="ghost" id="spell">Build spelling list</button></div>
+        <div class="msg" id="spell-msg"></div>
+      </div>
+    </div>
+    <div class="card">
+      <h2>Synonyms</h2>
+      <p>Words that mean the same thing, one group per line, separated by commas. Searching for one
+        also searches the first two others in its group, so put the most useful first.
+        Lines starting with # are notes.</p>
+      <p id="syn-info" class="muted"></p>
+      <textarea id="syn" spellcheck="false" aria-label="Synonyms"></textarea>
+      <div class="btns">
+        <button id="syn-save">Save</button>
+        <button class="ghost" id="syn-reset">Reset to defaults</button>
+      </div>
+      <div class="msg" id="syn-msg"></div>
+    </div>
+  </section>
+
+  <!-- ============ Files ============ -->
+  <section id="tab-files" class="stack" hidden>
+    <div class="card">
+      <h2>File Manager</h2>
+      <p>Upload, organise, rename and delete files. Guests can browse and download everything
+        except the <b>Private</b> folder.</p>
+      <div class="btns"><a class="btn" href="/files/">Open File Manager</a>
+        <a class="btn ghost" href="/browse/">View as a guest</a></div>
+    </div>
+    <div class="card">
+      <h2>Folders</h2>
+      <div id="folders"><div class="muted">Checking…</div></div>
+    </div>
+  </section>
+</main>
+
+<script>
+  const $ = id => document.getElementById(id);
+  const mk = (tag, cls, text) => { const e = document.createElement(tag); if (cls) e.className = cls; if (text != null) e.textContent = text; return e; };
+  const fmt = n => n == null ? "?" : n >= 1e9 ? (n / 1e9).toFixed(n < 1e10 ? 1 : 0) + " GB"
+                 : n >= 1e6 ? Math.round(n / 1e6) + " MB" : Math.max(1, Math.round(n / 1e3)) + " KB";
+  const ago = t => { if (!t) return "never"; const m = Math.round((Date.now() / 1000 - t) / 60);
+                     return m < 1 ? "just now" : m < 60 ? m + " min ago" : m < 2880 ? Math.round(m / 60) + " h ago"
+                          : new Date(t * 1000).toLocaleDateString(); };
+  const day = t => new Date(t * 1000).toLocaleDateString();
+  function row(label, value, state) {
+    const r = mk("div", "row"), l = mk("span");
+    if (state !== undefined) l.append(mk("span", "dot " + (state ? "ok" : "bad")));
+    l.append(label);
+    r.append(l, mk("span", "v", value)); return r;
+  }
+  async function post(url, body) {
+    const r = await fetch(url, { method: "POST", headers: { "Content-Type": "application/json" },
+                                 body: JSON.stringify(body || {}) });
+    return r.json();
+  }
+  const getJSON = async url => (await fetch(url, { cache: "no-store" })).json();
+
+  // ================= Tabs =================
+  const TABS = ["overview", "library", "maps", "search", "files", "extras"];
+  let tab = null, timer = null;
+  function showTab() {
+    const want = location.hash.slice(1);
+    tab = TABS.includes(want) ? want : (want === "libraries" ? "library" : "overview");
+    for (const t of TABS) $("tab-" + t).hidden = t !== tab;
+    document.querySelectorAll('nav.tabs a').forEach(a => a.hash === "#" + tab ? a.setAttribute("aria-current", "page") : a.removeAttribute("aria-current"));
+    const cur = document.querySelector('nav.tabs a[aria-current]');
+    if (cur) cur.scrollIntoView({ block: "nearest", inline: "nearest" });
+    clearInterval(timer);
+    let tick = 0;
+    stTime = 0;
+    const load = { overview: () => { refresh(); loadStorage(); }, extras: loadOverviewForms,
+                   library: () => { loadLibrary(); loadBundles(); }, search: refresh, files: loadFiles,
+                   maps: () => { loadMaps(); if (tick++ % 4 === 0) { refresh(); loadPins(); } } }[tab];
+    load();
+    if (tab === "search") loadSynonyms();
+    if (tab === "library") refresh();
+    timer = setInterval(load, ["library", "maps"].includes(tab) ? 3000 : 10000);
+  }
+  window.addEventListener("hashchange", showTab);
+
+  // ================= Status (Overview, Maps, Search) =================
+  // "Working…" messages under the buttons: replaced by "Done" when the job finishes.
+  const jobsSeen = {};
+  function jobMessage(key, msgId, running, doneText) {
+    if (running) jobsSeen[key] = true;
+    else if (jobsSeen[key]) { jobsSeen[key] = false; $(msgId).textContent = doneText; }
+  }
+  async function refresh() {
+    let s;
+    try { s = await getJSON("/api/admin/status"); }
+    catch (e) { $("services").textContent = "Can't reach the CODEX service."; return; }
+
+    const names = { nginx: "Web server", filebrowser: "File Manager", kiwix: "Library (Kiwix)" };
+    const waiting = k => k === "kiwix" && !s.services.kiwix && !s.zims;   // nothing to serve yet: not a fault
+    $("services").replaceChildren(...Object.entries(s.services)
+      .map(([k, on]) => waiting(k) ? row(names[k], "Starts when you add a library")
+                                   : row(names[k] || k, on ? "Running" : "Stopped", on)));
+    const sys = [];
+    if (s.disk) sys.push(row("Storage", `${fmt(s.disk.free)} free of ${fmt(s.disk.total)}`));
+    if (s.memory.total) sys.push(row("Memory", `${fmt(s.memory.available)} free of ${fmt(s.memory.total)}`));
+    if (s.temp_c != null) sys.push(row("Temperature", s.temp_c.toFixed(0) + " °C", s.temp_c < 75));
+    if (s.uptime_s != null) sys.push(row("Running for", Math.floor(s.uptime_s / 3600) + " h " + Math.floor(s.uptime_s % 3600 / 60) + " min"));
+    $("system").replaceChildren(...sys);
+
+    // Library tab: Kiwix status
+    $("kiwix-status").replaceChildren(!s.services.kiwix && !s.zims
+      ? row("Kiwix", "Starts by itself once you add a library below")
+      : row("Kiwix", s.services.kiwix ? `Running · ${s.books.length} libraries loaded` : "Stopped", s.services.kiwix));
+
+    // Maps tab
+    $("map-files").replaceChildren(...(s.maps.length ? s.maps.map(m => row(m.file, `${fmt(m.size)} · ${day(m.modified)}`))
+                                                     : [mk("div", "muted", "No map files yet.")]));
+    const pl = s.places;
+    $("places-text").textContent = !pl.has_map ? "No map file yet. Add region.pmtiles to the maps folder."
+      : pl.running ? `${pl.phase}… ${pl.total ? Math.floor(100 * pl.done / pl.total) + "% (" + pl.done.toLocaleString() + " of " + pl.total.toLocaleString() + " map tiles)" : ""}`
+      : pl.error ? "Last build failed: " + pl.error
+      : pl.osm ? `Full OpenStreetMap search: ${pl.osm.count.toLocaleString()} places, including ${pl.osm.addresses.toLocaleString()} addresses (built ${day(pl.osm.built)}). To update it, run osm.sh again. The button below only rebuilds the simpler backup list from the map.`
+      : `${(pl.count || 0).toLocaleString()} places, streets and points of interest from the map. Run osm.sh for full place and address search.`;
+    $("places").disabled = pl.running || !pl.has_map;
+
+    // Search tab
+    const ix = s.index;
+    $("index-text").textContent = ix.running ? "Reading files now…"
+      : `${ix.files} files searchable, updated ${ago(ix.last)}. New and changed files are picked up every 15 minutes.`
+        + (ix.error ? " Last error: " + ix.error : "");
+    const sp = s.spelling, b = sp.builder || {}, inf = sp.info;
+    $("spell-text").textContent = b.running
+        ? `Building: ${b.step || ""}` + (b.total ? ` · ${Math.floor(100 * b.done / b.total)}%` : "")
+      : b.state === "error" ? "Last build failed: " + b.error
+      : b.state === "interrupted" ? "The last build was interrupted. Build it again."
+      : inf ? `“Did you mean…?” knows ${inf.words.toLocaleString()} words from ${inf.libraries.length} libraries, `
+              + `places and files. Built ${day(inf.built)}.`
+              + (inf.libraries.length !== s.books.length ? " Your libraries have changed since: build it again." : "")
+      : "Spelling suggestions are off until you build the list. It takes a few minutes per big library.";
+    $("spell").disabled = !!b.running;
+    jobMessage("index", "index-msg", ix.running, "Done.");
+    jobMessage("spell", "spell-msg", b.running, b.state === "error" ? "" : "Done. “Did you mean…?” uses the new list now.");
+    jobMessage("places", "places-msg", pl.running, pl.error ? "" : "Done.");
+  }
+
+  $("reindex").onclick = async () => { await post("/api/admin/reindex"); $("index-msg").textContent = "Reading files in the background…"; jobsSeen.index = true; setTimeout(refresh, 1500); };
+  $("spell").onclick = async () => { const r = await post("/api/admin/spelling"); $("spell-msg").textContent = r.ok ? "Building in the background…" : r.error; jobsSeen.spell = r.ok; setTimeout(refresh, 1500); };
+  $("osm-places").onclick = async () => {
+    if (!confirm("Rebuild place and address search for the regions on your map? It downloads their OpenStreetMap data again if it's over a week old, and can take an hour or more.")) return;
+    const r = await post("/api/admin/maps/places");
+    $("places-msg").textContent = r.ok ? "Started. Progress shows under Map regions." : r.error;
+    loadMaps();
+  };
+  $("places").onclick = async () => {
+    await post("/api/admin/rebuild-places");
+    $("places-msg").textContent = "Building in the background… A large map can take an hour or more.";
+    jobsSeen.places = true;
+    setTimeout(refresh, 1500);
+  };
+  $("kiwix").onclick = async () => {
+    $("kiwix-msg").textContent = "Restarting…";
+    const r = await post("/api/admin/restart-kiwix");
+    $("kiwix-msg").textContent = r.ok ? "Kiwix restarted." : "Couldn't restart: " + (r.error || "");
+    setTimeout(refresh, 2000);
+  };
+  function power(action, label) {
+    if (!confirm(`${label} CODEX now? Everyone connected will lose access until it's back.`)) return;
+    post("/api/admin/power", { action });
+    $("power-msg").textContent = action === "shutdown"
+      ? "Shutting down. Wait about 30 seconds, until the Pi's green light stops flashing, before unplugging."
+      : "Restarting. Reload this page in about a minute.";
+  }
+  $("shutdown").onclick = () => power("shutdown", "Shut down");
+  $("reboot").onclick = () => power("reboot", "Restart");
+
+  // ================= Storage =================
+  const ST_COLORS = { library: "#f5923e", downloads: "#ffc58a", books: "#c8743a", maps: "#3d9be9", places: "#7cc0f5",
+                      files: "#4caf7a", search: "#a77be0", other: "#8a9096" };
+  let stTime = 0;
+  async function loadStorage(force) {
+    if (!force && Date.now() - stTime < 55000) return;     // it changes slowly; once a minute is plenty
+    stTime = Date.now();
+    let d;
+    try { d = await getJSON("/api/admin/storage"); } catch (e) { return; }
+    const pctUsed = 100 * d.used / d.total;
+    $("st-total").textContent = `${fmt(d.used)} used of ${fmt(d.total)} · ${fmt(d.free)} free`
+      + (d.free < 5e9 ? " · Running low: free some space before downloading more." : "");
+    $("st-bar").replaceChildren(...d.groups.map(g => {
+      const s = mk("span"); s.style.width = (100 * g.size / d.total) + "%"; s.style.background = ST_COLORS[g.key];
+      s.title = `${g.label}: ${fmt(g.size)}`; return s;
+    }));
+    $("st-groups").replaceChildren(...d.groups.map(g => {
+      const r = mk("div", "row"), l = mk("span"), v = mk("span", "v", fmt(g.size));
+      const sw = mk("span", "sw"); sw.style.background = ST_COLORS[g.key];
+      l.append(sw, g.label);
+      if (g.tab) { const a = mk("a", "go", "Manage ›"); a.href = "#" + g.tab; v.append(a); }
+      r.append(l, v); return r;
+    }), row("Free", fmt(d.free)));
+    $("st-big").replaceChildren(...d.biggest.map(b => {
+      const r = mk("div", "row"), l = mk("span"), v = mk("span", "v", fmt(b.size));
+      l.append(b.name); l.title = b.detail;
+      const a = mk("a", "go", "›"); a.href = "#" + b.tab; v.append(a);
+      r.append(l, v); return r;
+    }));
+  }
+
+  // ================= Notice board and sign =================
+  let overviewLoaded = false;
+  async function loadOverviewForms() {   // Extras tab: notice board and sign
+    if (overviewLoaded) return;
+    overviewLoaded = true;
+    try {
+      const n = await getJSON("/api/notice");
+      $("notice").value = n.text || "";
+      $("notice-msg").textContent = n.updated ? "Posted " + new Date(n.updated * 1000).toLocaleString() : "";
+      const w = await getJSON("/api/admin/wifi");
+      $("wf-ssid").value = w.ssid; $("wf-pass").value = w.password; $("wf-addr").value = w.address;
+      if (!w.qrencode) $("wf-msg").textContent = "First install the QR maker once on the Pi:  sudo apt install -y qrencode";
+    } catch (e) { overviewLoaded = false; }
+  }
+  async function postNotice(text) {
+    const r = await post("/api/admin/notice", { text });
+    $("notice-msg").textContent = r.ok ? (text ? "Posted. It's on the home page now." : "Cleared.") : r.error;
+  }
+  $("notice-save").onclick = () => postNotice($("notice").value.trim());
+  $("notice-clear").onclick = () => { $("notice").value = ""; postNotice(""); };
+  $("wf-save").onclick = async () => {
+    const r = await post("/api/admin/wifi", { ssid: $("wf-ssid").value, password: $("wf-pass").value, address: $("wf-addr").value });
+    if (!r.ok) { $("wf-msg").textContent = r.error; return; }
+    $("wf-msg").textContent = "Saved.";
+    window.open("/api/admin/sign", "_blank");
+  };
+
+  // ================= Map regions =================
+  // Every country, state and region Geofabrik offers, as a tree: continent › country › state.
+  let mrBuilt = false, regions = {}, kids = {}, sel = new Set(), regionsLoading = false;
+  let dupes = new Set();
+  const rname = id => { const r = regions[id]; if (!r) return id;
+                        return dupes.has(r.name) && regions[r.parent] ? `${r.name} (${regions[r.parent].name})` : r.name; };
+  const rpath = id => { const out = []; let p = (regions[id] || {}).parent;
+                        while (p && regions[p]) { out.unshift(regions[p].name); p = regions[p].parent; } return out.join(" › "); };
+  function mrButton(busy) {
+    const n = sel.size;
+    $("mr-go").disabled = busy || !n;
+    $("mr-check").disabled = busy || !n;
+    $("mr-go").textContent = n ? `Download map for ${n} region${n === 1 ? "" : "s"}` : "Pick regions to download";
+  }
+  function toggle(id, on) {
+    on ? sel.add(id) : sel.delete(id);
+    drawChosen(); mrButton(false);
+    document.querySelectorAll(`#mr-states input[value="${CSS.escape(id)}"]`).forEach(cb => cb.checked = on);
+  }
+  function pick(id, withPath) {
+    const l = mk("label"), cb = mk("input");
+    cb.type = "checkbox"; cb.value = id; cb.checked = sel.has(id);
+    cb.onchange = () => toggle(id, cb.checked);
+    if (withPath) {                                    // search results: say where it is
+      const t = mk("span", null, regions[id].name);
+      if (rpath(id)) t.append(mk("span", "muted", " · " + rpath(id)));
+      l.append(cb, t);
+    } else l.append(cb, regions[id].name);             // in the tree, where it sits says that already
+    return l;
+  }
+  function node(id) {                                  // a region, with its sub-regions folded underneath
+    const sub = kids[id] || [];
+    const wrap = mk("div"), row = mk("div", "rrow");
+    row.append(pick(id));
+    if (sub.length) {
+      const open = mk("button", "more ghost", `${sub.length} ▸`), inner = mk("div", "inner");
+      open.type = "button"; open.title = "Show regions inside"; inner.hidden = true;
+      open.onclick = () => {
+        if (!inner.children.length) sub.forEach(k => inner.append(node(k)));
+        inner.hidden = !inner.hidden; open.textContent = `${sub.length} ${inner.hidden ? "▸" : "▾"}`;
+      };
+      row.append(open); wrap.append(row, inner);
+    } else wrap.append(row);
+    return wrap;
+  }
+  function drawTree() {
+    const box = $("mr-states"), q = $("mr-find").value.trim().toLowerCase();
+    box.replaceChildren();
+    if (q) {
+      const hits = Object.keys(regions).filter(id => regions[id].name.toLowerCase().includes(q))
+        .sort((a, b) => (rname(a).toLowerCase().startsWith(q) ? 0 : 1) - (rname(b).toLowerCase().startsWith(q) ? 0 : 1)
+                        || rname(a).localeCompare(rname(b))).slice(0, 80);
+      if (!hits.length) box.append(mk("div", "muted", "No region by that name."));
+      hits.forEach(id => box.append(pick(id, true)));
+    } else (kids[""] || []).forEach(id => box.append(node(id)));
+  }
+  function drawChosen() {
+    const box = $("mr-chosen"); box.replaceChildren();
+    if (!sel.size) { box.append(mk("span", "muted", "Nothing picked yet.")); return; }
+    for (const id of [...sel].sort((a, b) => rname(a).localeCompare(rname(b)))) {
+      const b = mk("button", "ghost", rname(id) + " ✕"); b.type = "button"; b.title = "Remove";
+      b.onclick = () => toggle(id, false); box.append(b);
+    }
+  }
+  async function loadRegions(cur) {
+    if (regionsLoading) return;
+    regionsLoading = true;
+    try {
+      const list = await getJSON("/api/admin/maps/regions");
+      if (!list.length) return;
+      regions = {}; kids = {};
+      const seen = new Set(); dupes = new Set();
+      for (const r of list) { regions[r.id] = r; seen.has(r.name) ? dupes.add(r.name) : seen.add(r.name); }
+      for (const r of list) { const p = regions[r.parent] ? r.parent : ""; (kids[p] = kids[p] || []).push(r.id); }
+      for (const k in kids) kids[k].sort((a, b) => rname(a).localeCompare(rname(b)));
+      sel = new Set((cur.regions || []).filter(id => regions[id]));
+      drawTree(); drawChosen(); mrBuilt = true;
+    } finally { regionsLoading = false; }
+  }
+  $("mr-find").addEventListener("input", drawTree);
+
+  async function loadMaps() {
+    let d;
+    try { d = await getJSON("/api/admin/maps"); } catch (e) { return; }
+    const cur = d.current || {}, job = d.job || {};
+    const busy = ["starting", "sizing", "map", "places"].includes(job.state);
+    if (!$("mr-zoom").options.length) {
+      for (const lv of d.detail_levels) { const o = mk("option", null, lv.label); o.value = lv.zoom; $("mr-zoom").append(o); }
+      if (cur.zoom) $("mr-zoom").value = cur.zoom;
+    }
+    if (!mrBuilt && d.index.ready) await loadRegions(cur);
+    $("mr-picker").hidden = !mrBuilt;
+    $("mr-loading").hidden = mrBuilt;
+    $("mr-loading").textContent = d.index.error ? d.index.error
+      : "Downloading the list of countries and regions (needs internet, once)…";
+
+    const list = n => (n || []).join(", ");
+    $("mr-current").textContent = (cur.names && cur.names.length)
+      ? `Your map covers ${list(cur.names)}, ${cur.zoom === 15 ? "full detail" : "lighter detail"}, with map data from `
+        + `${cur.build.slice(0, 4)}-${cur.build.slice(4, 6)}-${cur.build.slice(6)}. Add or remove regions, then download.`
+      : "Your current map was added by hand, so CODEX doesn't know what it covers. Pick the regions you want; the new map replaces it.";
+    if (!d.have_tool) $("mr-current").textContent += " (The pmtiles tool is missing: run setup.sh again first.)";
+
+    mrButton(busy || !d.have_tool || !mrBuilt);
+    $("mr-cancel").hidden = !busy;
+    $("mr-bar").hidden = !["map", "places"].includes(job.state);
+    const pct = job.percent != null ? job.percent : job.estimate ? Math.min(99, 100 * job.done / job.estimate) : 0;
+    $("mr-bar").firstChild.style.width = pct + "%";
+    const names = list(job.names || job.codes);
+    $("mr-msg").textContent = {
+      starting: job.dry ? "Checking the size…" : "Finding the newest map…",
+      sizing: "Working out the download size…",
+      sized: `${names}: map about ${job.map_size ? fmt(job.map_size) : "(size unknown)"}`
+        + (job.places ? `, place data about ${fmt(job.osm_size)} to download` : "")
+        + `. Needs about ${fmt(job.need)} free while building; you have ${fmt(job.free)}. `
+        + (job.fits ? "✓ It fits." : "✗ Not enough space: pick fewer or smaller regions, choose Lighter detail, or free up space."),
+      map: `Downloading the map for ${names}` + (job.estimate ? ` (about ${fmt(job.estimate)}): ${pct.toFixed(0)}%` : "…")
+           + (pct >= 99 ? " · finishing up, this can take a few minutes" : ""),
+      places: (job.only_places ? "" : "Map ready. ") + `Updating place search: ${job.detail || "starting…"} · ${pct}%`,
+      done: `Done: ${names}.`,
+      cancelled: "Cancelled. Your previous map is unchanged unless the download had already finished.",
+      error: "Failed: " + job.error
+    }[job.state] || "";
+  }
+  const request = check => post("/api/admin/maps/build", { states: [...sel], zoom: +$("mr-zoom").value,
+                                                          places: $("mr-places").checked, check });
+  $("mr-go").onclick = async () => {
+    if (!confirm(`Download a new map for ${[...sel].map(rname).join(", ")}? It replaces the current map when it's ready.`)) return;
+    const r = await request(false); if (!r.ok) alert(r.error); loadMaps();
+  };
+  $("mr-check").onclick = async () => { const r = await request(true); if (!r.ok) alert(r.error); loadMaps(); };
+  $("mr-cancel").onclick = async () => { if (confirm("Stop the map download?")) { await post("/api/admin/maps/cancel"); loadMaps(); } };
+
+  // ================= Saved pins =================
+  async function loadPins() {
+    let pins = [];
+    try { pins = await getJSON("/api/pins"); } catch (e) { return; }
+    if (!pins.length) { $("pins").replaceChildren(mk("div", "muted", "No pins yet.")); return; }
+    pins.sort((a, b) => a.name.localeCompare(b.name));
+    $("pins").replaceChildren(...pins.map(p => {
+      const r = mk("div", "lrow"), g = mk("div", "grow"), side = mk("div", "side");
+      g.append(mk("div", "t", p.name), mk("div", "s", `${p.lat.toFixed(5)}, ${p.lon.toFixed(5)}` + (p.note ? " · " + p.note : "")));
+      const view = mk("a", "btn ghost", "View");
+      view.href = "/maps/?" + new URLSearchParams({ lat: p.lat, lon: p.lon, z: 17, label: p.name });
+      view.style.padding = "8px 12px"; view.style.fontSize = "14px";
+      const edit = mk("button", "ghost", "Edit");
+      edit.onclick = async () => {
+        const name = prompt("Name:", p.name); if (name === null) return;
+        const note = prompt("Note:", p.note || ""); if (note === null) return;
+        const res = await post("/api/admin/pins", { ...p, name, note }); if (!res.ok) alert(res.error); loadPins();
+      };
+      const del = mk("button", "danger", "Delete");
+      del.onclick = async () => { if (confirm(`Delete the pin “${p.name}”?`)) { await post("/api/admin/pins/delete", { id: p.id }); loadPins(); } };
+      side.append(view, edit, del); r.append(g, side); return r;
+    }));
+  }
+
+  // ================= Synonyms =================
+  let synDirty = false;
+  async function loadSynonyms(force) {
+    if (synDirty && !force) return;
+    const d = await getJSON("/api/admin/synonyms");
+    $("syn").value = d.text; synDirty = false;
+    $("syn-info").textContent = `${d.groups} groups · ` + (d.custom ? "your edited list" : "the default list");
+    $("syn-reset").disabled = !d.custom;
+  }
+  $("syn").addEventListener("input", () => { synDirty = true; $("syn-msg").textContent = "Unsaved changes."; });
+  $("syn-save").onclick = async () => {
+    const r = await post("/api/admin/synonyms", { text: $("syn").value });
+    $("syn-msg").textContent = r.ok ? "Saved. Search uses it straight away." : r.error;
+    if (r.ok) loadSynonyms(true);
+  };
+  $("syn-reset").onclick = async () => {
+    if (!confirm("Replace your list with the default synonyms? Your changes will be lost.")) return;
+    await post("/api/admin/synonyms/reset");
+    $("syn-msg").textContent = "Back to the default list.";
+    loadSynonyms(true);
+  };
+  window.addEventListener("beforeunload", e => { if (synDirty) e.preventDefault(); });
+
+  // ================= Files =================
+  async function loadFiles() {
+    const d = await getJSON("/api/admin/files");
+    const rows = [row("All files", `${d.count.toLocaleString()} file${d.count === 1 ? "" : "s"} · ${fmt(d.total)}`)];
+    for (const f of d.folders) {
+      const label = f.name === "" ? "(top level)" : f.name;
+      const n = `${f.files.toLocaleString()} file${f.files === 1 ? "" : "s"} · ${fmt(f.size)}`;
+      rows.push(row((f.private ? "🔒 " : "") + label, f.private ? n + " · hidden from guests and search" : n));
+    }
+    $("folders").replaceChildren(...rows);
+  }
+
+  // ================= Bundles =================
+  const BICON = { mini: "📘", "first-aid": "🩹", tool: "🔧", plant: "🌱", books: "📚", school: "🎓" };
+  let openBundle = null;
+  async function loadBundles() {
+    let d;
+    try { d = await getJSON("/api/admin/bundles"); } catch (e) { return; }
+    if (d.free != null) $("bundle-intro").textContent =
+      `Ready-made sets of libraries. Choose one to see what's inside and how big it is. ${fmt(d.free)} free.`;
+    $("bundles").replaceChildren(...d.bundles.map(b => {
+      const c = mk("div", "bcard" + (b.start_here ? " star" : ""));
+      c.append(mk("div", "t", `${BICON[b.icon] || ""} ${b.title}`));
+      if (b.start_here) c.append(mk("span", "badge start", "Start here"));
+      c.append(mk("div", "d", b.desc));
+      const all = b.installed === b.count;
+      c.append(all ? mk("div", "z ok", "✓ Installed")
+               : mk("div", "z", b.installed ? `${b.installed} of ${b.count} installed`
+                                            : `About ${b.est_gb} GB · ${b.count} libraries`));
+      const btn = mk("button", all || b.installed ? "ghost" : "", all ? "Check for updates" : b.installed ? "Add the rest" : "Choose");
+      btn.onclick = () => chooseBundle(b.id);
+      c.append(btn);
+      return c;
+    }));
+  }
+  async function chooseBundle(id) {
+    openBundle = id;
+    const box = $("bundle-detail");
+    box.hidden = false;
+    box.replaceChildren(mk("div", "muted", "Looking up the newest versions in the Kiwix catalogue…"));
+    box.scrollIntoView({ behavior: "smooth", block: "nearest" });
+    let d;
+    try {
+      const r = await fetch("/api/admin/bundles/" + id, { cache: "no-store" });
+      d = await r.json();
+      if (!r.ok) throw new Error(d.error);
+    } catch (e) { box.replaceChildren(mk("div", "muted", e.message || "Couldn't reach the Kiwix catalogue.")); return; }
+    if (openBundle !== id) return;
+    const head = mk("h2", null, d.title), close = mk("button", "ghost", "Close");
+    close.style.marginLeft = "auto"; close.style.padding = "6px 12px"; close.onclick = () => { box.hidden = true; openBundle = null; };
+    head.append(close);
+    const list = mk("div"), total = mk("p"), go = mk("button");
+    const boxes = [];
+    for (const it of d.items) {
+      const row = mk("div", "bitem"), l = mk("label"), cb = mk("input"), v = mk("span", "v");
+      cb.type = "checkbox";
+      const can = it.status === "new" || it.status === "update";
+      cb.checked = can; cb.disabled = !can;
+      l.append(cb, mk("span", null, it.label));
+      v.textContent = { installed: "Installed", queued: "Downloading", missing: "Not in the catalogue right now" }[it.status]
+        || (it.status === "update" ? `Update · ${fmt(it.size)}` : fmt(it.size));
+      if (can) boxes.push([cb, it]);
+      cb.onchange = sum;
+      row.append(l, v); list.append(row);
+    }
+    function sum() {
+      const pick = boxes.filter(([cb]) => cb.checked).map(([, it]) => it);
+      const bytes = pick.reduce((a, it) => a + (it.size || 0), 0);
+      const fits = d.free == null || bytes * 1.05 < d.free - 2e9;      // keep 2 GB spare
+      total.className = fits ? "" : "muted";
+      total.textContent = !pick.length ? (boxes.length ? "Nothing ticked." : "You have everything in this bundle. ✓")
+        : fits ? `${fmt(bytes)} to download. Fits: ${fmt(d.free - bytes)} left after.`
+               : `${fmt(bytes)} to download, but only ${fmt(d.free)} is free. Untick some, or free up space.`;
+      go.textContent = pick.length ? `Download ${pick.length} librar${pick.length === 1 ? "y" : "ies"}` : "Download";
+      go.disabled = !pick.length || !fits;
+      go.onclick = async () => {
+        go.disabled = true; go.textContent = "Adding…";
+        const r = await post("/api/admin/bundles/download", { id, files: pick.map(it => it.file) });
+        if (!r.ok) { alert(r.error); sum(); return; }
+        box.replaceChildren(mk("p", null, "Added to Downloads below. Each library goes live as soon as it finishes. "
+          + "When they're all done, build the spelling list in the Search tab so “Did you mean” knows the new words."));
+        loadLibrary(); loadBundles();
+      };
+    }
+    sum();
+    const acts = mk("div", "btns"); acts.append(go);
+    box.replaceChildren(head, mk("p", null, "Untick anything you don't want."), list, total, acts);
+  }
+
+  // ================= Library =================
+  let libStart = 0, libQuery = "", libItems = [];
+  async function loadLibrary() {
+    let d;
+    try { d = await getJSON("/api/admin/library"); } catch (e) { return; }
+    if (d.free != null) $("lib-space").textContent = `${fmt(d.free)} free on the SSD.`;
+
+    const q = $("lib-queue"); q.replaceChildren();
+    const active = d.queue.filter(it => it.status !== "done" || Date.now() / 1000 - it.added < 86400);
+    if (!active.length) q.append(mk("div", "row-note", "Nothing downloading."));
+    for (const it of active) {
+      const r = mk("div", "lrow"), g = mk("div", "grow");
+      g.append(mk("div", "t", it.title));
+      const pct = it.size ? Math.min(100, 100 * it.done / it.size) : 0;
+      const state = {
+        queued: "Waiting to start",
+        downloading: `${fmt(it.done)} of ${fmt(it.size)} · ${pct.toFixed(0)}%` + (it.speed ? ` · ${(it.speed / 1e6).toFixed(1)} MB/s` : "")
+                     + (it.speed && it.size ? ` · about ${Math.max(1, Math.round((it.size - it.done) / it.speed / 60))} min left` : ""),
+        done: "Installed", cancelled: "Cancelled", error: "Failed: " + it.error
+      }[it.status] || it.status;
+      g.append(mk("div", "s", it.status === "downloading" && it.error ? it.error : state));
+      if (it.status === "downloading" || it.status === "queued") {
+        const bar = mk("div", "bar"), fill = mk("span"); fill.style.width = pct + "%"; bar.append(fill); g.append(bar);
+      }
+      const b = mk("button", "ghost", ["queued", "downloading"].includes(it.status) ? "Cancel" : "Clear");
+      b.onclick = async () => { await post("/api/admin/library/cancel", { id: it.id }); loadLibrary(); };
+      r.append(g, b); q.append(r);
+    }
+
+    const inst = $("lib-installed");
+    if (inst.contains(document.activeElement) && document.activeElement.tagName === "SELECT") return;  // don't redraw mid-choice
+    inst.replaceChildren();
+    const bk = d.books || { indexed: {}, indexer: {}, libzim: false };
+    const ix = bk.indexer || {};
+    if (!bk.libzim) inst.append(mk("div", "row-note", "To search the text inside books, install the library reader once on the Pi:  sudo apt install python3-libzim"));
+    if (!d.installed.length) inst.append(mk("div", "row-note", "No libraries installed yet."));
+    for (const f of d.installed) {
+      const r = mk("div", "lrow"), g = mk("div", "grow"), side = mk("div", "side");
+      const named = d.titles[f.file];
+      g.append(mk("div", "t", named || f.file), mk("div", "s", named ? `${f.file} · ${fmt(f.size)}` : fmt(f.size)));
+
+      // Which search filter it shows under, and how strongly its results are favoured
+      const opts = mk("div", "opts");
+      const pick = (label, key, choices) => {
+        const l = mk("label", null, label + " "), sel = mk("select");
+        for (const [v, t] of choices) { const o = mk("option", null, t); o.value = v; sel.append(o); }
+        sel.value = f[key];
+        sel.onchange = async () => {
+          const res = await post("/api/admin/library/settings", { file: f.file, group: f.group, priority: f.priority, [key]: sel.value });
+          if (!res.ok) alert(res.error); sel.blur(); loadLibrary();
+        };
+        l.append(sel); return l;
+      };
+      opts.append(pick("Search group", "group", [["wiki", "Wiki"], ["books", "Books"], ["medical", "Medical"]]),
+                  pick("Priority", "priority", [["lower", "Lower"], ["normal", "Normal"], ["higher", "Higher"]]));
+      g.append(opts);
+
+      // Text index
+      const done = bk.indexed[f.file];
+      if (ix.running && ix.file === f.file) {
+        const pct = ix.total ? Math.min(100, 100 * ix.done / ix.total) : 0;
+        const mins = ix.done && ix.total ? Math.round((Date.now() / 1000 - ix.started) / ix.done * (ix.total - ix.done) / 60) : null;
+        g.append(mk("div", "s", ix.state === "finishing" ? "Finishing the text index…" :
+          `Indexing text: ${pct.toFixed(0)}% · ${(ix.pages || 0).toLocaleString()} documents` + (mins != null ? ` · about ${mins} min left` : "")));
+        const bar = mk("div", "bar"), fill = mk("span"); fill.style.width = pct + "%"; bar.append(fill); g.append(bar);
+        const stop = mk("button", "ghost", "Stop");
+        stop.onclick = async () => { if (confirm("Stop indexing? You can start again later.")) { await post("/api/admin/library/index-stop"); loadLibrary(); } };
+        side.append(stop);
+      } else if (done) {
+        g.append(mk("div", "s", `✓ Text searchable · ${done.pages.toLocaleString()} documents · index ${fmt(done.size)}`));
+        const rm = mk("button", "ghost", "Remove index");
+        rm.onclick = async () => { if (confirm("Remove the text index? Search will no longer look inside this library's text.")) { await post("/api/admin/library/index-remove", { file: f.file }); loadLibrary(); } };
+        side.append(rm);
+      } else if (f.built_in_search) {
+        g.append(mk("div", "s", "✓ Full-text search built in"));
+      } else {
+        if (ix.file === f.file && ["error", "interrupted", "stopped"].includes(ix.state))
+          g.append(mk("div", "s", ix.state === "error" ? "Indexing failed: " + ix.error : "Indexing was " + ix.state + "."));
+        const go = mk("button", "ghost", "Index text");
+        go.disabled = !bk.libzim || ix.running;
+        go.title = ix.running ? "One library at a time" : "";
+        go.onclick = async () => { const res = await post("/api/admin/library/index", { file: f.file }); if (!res.ok) alert(res.error); loadLibrary(); };
+        side.append(go);
+      }
+      const del = mk("button", "danger", "Delete");
+      del.onclick = async () => {
+        if (!confirm(`Delete ${named || f.file}? This frees ${fmt(f.size)}, and it will no longer be searchable.`)) return;
+        const res = await post("/api/admin/library/delete", { file: f.file });
+        if (!res.ok) alert(res.error); loadLibrary();
+      };
+      side.append(del);
+      r.append(g, side); inst.append(r);
+    }
+  }
+
+  async function searchCatalog(q, more) {
+    if (!more) { libStart = 0; libQuery = q; libItems = []; $("lib-results").replaceChildren(mk("div", "row-note", "Searching the Kiwix catalogue…")); }
+    $("lib-more").hidden = true;
+    let d;
+    try {
+      const r = await fetch(`/api/admin/catalog?q=${encodeURIComponent(libQuery)}&lang=${$("lib-lang").value}&start=${libStart}`, { cache: "no-store" });
+      d = await r.json();
+      if (!r.ok) throw new Error(d.error);
+    } catch (e) { $("lib-results").replaceChildren(mk("div", "row-note", e.message || "Couldn't reach the catalogue.")); return; }
+    libItems = libItems.concat(d.results);
+    libStart += d.results.length;
+    const box = $("lib-results"); box.replaceChildren();
+    if (!libItems.length) box.append(mk("div", "row-note", "Nothing found. Try a different word."));
+    for (const it of libItems) {
+      const r = mk("div", "lrow"), g = mk("div", "grow"), t = mk("div", "t", it.title);
+      if (it.flavour) t.append(mk("span", "badge", it.flavour.replace(/^_/, "")));
+      if (it.status === "update") t.append(mk("span", "badge hi", "update"));
+      g.append(t, mk("div", "s", [fmt(it.size), it.updated, it.file].filter(Boolean).join(" · ")));
+      if (it.summary) g.append(mk("div", "d", it.summary));
+      const fixed = ["installed", "queued", "have_newer"].includes(it.status);
+      const label = { installed: "Installed", queued: "Queued", have_newer: "Have newer" }[it.status] || (it.status === "update" ? "Update" : "Download");
+      const b = mk("button", fixed ? "ghost" : "", label);
+      b.disabled = fixed;
+      b.onclick = async () => {
+        b.disabled = true; b.textContent = "Adding…";
+        const res = await post("/api/admin/library/download", { url: it.url, title: it.title, size: it.size, replace: $("lib-replace").checked });
+        b.textContent = res.ok ? "Queued" : "Download"; if (!res.ok) { alert(res.error); b.disabled = false; }
+        loadLibrary();
+      };
+      r.append(g, b); box.append(r);
+    }
+    $("lib-more").hidden = !(d.total && libStart < d.total) && d.results.length < 20;
+  }
+  $("lib-form").addEventListener("submit", e => { e.preventDefault(); searchCatalog($("lib-q").value.trim()); });
+  $("lib-chips").addEventListener("click", e => { if (e.target.tagName === "BUTTON") { $("lib-q").value = e.target.textContent; searchCatalog(e.target.textContent); } });
+  $("lib-more").addEventListener("click", () => searchCatalog(libQuery, true));
+
+  showTab();
+</script>
+</body>
+</html>
