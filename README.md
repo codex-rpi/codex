@@ -153,4 +153,4 @@ CODEX's own code is released under the [GNU Affero General Public License v3.0](
 share a changed version, or let people use a changed version over a network, you must make
 your source code available to them under the same licence.
 
-Copyright (C) 2026 The CODEX Project. Maintained by Codex Labs.
+Copyright (C) 2026 The CODEX Project. Maintained by CODEX-RPI.
